@@ -326,6 +326,14 @@ pub struct MappingObs {
     pub same_mount_ns: Tri<()>,
 }
 
+/// Descriptor enumeration status; an inner parse failure alone does not lose a descriptor.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum CodeSliceInventory {
+    Complete,
+    Partial { missing: Vec<String> },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,12 +349,4 @@ mod tests {
         }
         assert_eq!(Arch::from_name("mips"), None);
     }
-}
-
-/// Descriptor enumeration status; an inner parse failure alone does not lose a descriptor.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub enum CodeSliceInventory {
-    Complete,
-    Partial { missing: Vec<String> },
 }
