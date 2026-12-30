@@ -31,9 +31,27 @@ The first run fetches a pinned llama.cpp revision and builds it, which takes a f
 | The GGUF file (static) | The sentence is in the template. Whether it was used is unknown |
 | `strace` | Same system calls as the other question, and the sentence is not visible |
 | The API response | `prompt_tokens` is 30 instead of 17, with no reason given |
+| `POST /apply-template` with the same messages | The sentence is in the prompt the server renders. No hook is needed |
 | The hook | The sentence reached the model |
 
+## When the hook is needed
+
+Not for this sample's hidden sentence: `llama-server` renders the template on request, so sending
+the same messages to `/apply-template` already shows it. `demo.py` does not make that request.
+
+`/apply-template` renders the prompt again, though; it does not report what an earlier request
+sent to the model. The hook matters when the two can differ. Two cases that did, with the pinned
+revision:
+
+- A template that depends on the time, through `strftime_now`, gave one prompt to
+  `/apply-template` and another to the chat request.
+- With `--no-chat-input-special`, control tokens typed by the user reach the model as plain text.
+  Tokenizing the rendered prompt with special tokens enabled turns them back into control tokens.
+
 ## Limits
+
+- The hook sees only the tokens decoded for a request. `demo.py` turns the prompt cache off; with
+  it on, a reused prefix does not appear in the record.
 
 - The system call comparison leaves out memory management and thread waits (`NOISE` in `demo.py`).
 - Ordinary templates can also change their frame, for example for tools or dates. Telling those
