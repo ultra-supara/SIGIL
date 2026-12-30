@@ -52,7 +52,6 @@ revision:
 
 - The hook sees only the tokens decoded for a request. `demo.py` turns the prompt cache off; with
   it on, a reused prefix does not appear in the record.
-
 - The system call comparison leaves out memory management and thread waits (`NOISE` in `demo.py`).
 - Ordinary templates can also change their frame, for example for tools or dates. Telling those
   apart from an injected instruction is not solved here.
