@@ -33,10 +33,20 @@ use record::Recorder;
 pub const FUNCTION_INSTRUCTIONS: u64 = 200_000;
 /// The longest FDE decoded.
 pub const FDE_BYTES: u64 = 16 << 20;
-/// Times one block is processed before its values are given up (the function fails). Real nested
-/// loops need more than 32: in Task 15's survey, 32 left 392 references in 17 files unsettled, 128
-/// left 24, and 256 none, at no measurable cost.
+/// Times one block is processed for the changes its loops bring, before its values are given up
+/// (the function fails); [`pass_limit`] adds one for each of its predecessors. Real nested loops
+/// need more than 32: in Task 15's survey, 32 left 392 references in 17 files unsettled, 128 left
+/// 24, and 256 none, at no measurable cost.
 pub const VALUE_PASSES: u32 = 256;
+
+/// Times a block with `preds` predecessors is processed before its values are given up. Blocks
+/// are taken in address order, so one below its predecessors runs again as each of them is first
+/// reached, loop or no loop. In `bin/ollama` of v0.40.26, a cleanup block that 678 blocks jump to
+/// takes 677 passes. In the 123 ELF files of Ollama v0.30.5 to v0.30.7 and v0.40.26 (amd64 and
+/// arm64), no other x86-64 block takes more than 200, and no AArch64 block more than 2.
+pub(crate) fn pass_limit(preds: usize) -> u32 {
+    VALUE_PASSES.saturating_add(u32::try_from(preds).unwrap_or(u32::MAX))
+}
 /// The longest constant string read (plan §4.9).
 pub const STRING_BYTES: u64 = 4096;
 
