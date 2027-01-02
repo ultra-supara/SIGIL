@@ -1,5 +1,10 @@
 # Reference manifests
 
+**Which releases.** Each SIGIL release adds the newest stable Ollama release (not a release
+candidate) at that time. A release in the set stays in it, so an install attributed by one SIGIL
+version is attributed by the next. Releases in between are not added: an install of one is not
+established, and is reported so.
+
 `crates/sigil-engine/refs/ollama-official/` holds, for each official Ollama release
 (linux-amd64):
 
@@ -12,7 +17,7 @@ and, for all of them, `commits.toml` (PR-4c-2c): the value each release's own fi
 each embedded commit field (`role = "commit"` in `crates/sigil-engine/signatures/components.toml`),
 with the member it is read from.
 
-The manifests were produced in PR-0 by `tar_manifest.py`, which hashes every member of the tar
+The manifests were produced by `tar_manifest.py`, which hashes every member of the tar
 stream without extracting anything. SIGIL embeds them unchanged and never runs the script. To add a
 release:
 
@@ -27,11 +32,14 @@ Add the `.json` manifest to `crates/sigil-engine/refs/ollama-official/` and to `
 `sigil inspect ollama --install-dir <DIR>` on an unmodified install of it, and take each commit
 field's value from the session JSON, in the claim whose subject slice has the member's SHA-256
 (its `Embedded` assertions); the member's SHA-256 must be the manifest's. A release whose files
-report no commit gets no entry (an empty entry is refused). Then update the set's version and
+report no commit gets no entry (an empty entry is refused). Leave out a value that is not 7 to 40
+lowercase hex digits, such as v0.40.26's `ggml_commit` `868803eb5-dirty`: SIGIL ignores it in an
+install too. Then update the set's version and
 pinned SHA-256 in `crates/sigil-engine/src/reference.rs` and `crates/sigil-engine/tests/refset.rs`,
-and the tests `every_release_reports_llama_commit_and_ggml_commit` and
-`the_official_set_has_three_releases_of_34_files_17_symlinks_3_directories` there, and the set
-table in `docs/runtime-artifacts.md`. Release a new SIGIL version.
+and the tests `each_release_reports_its_commits` and
+`the_official_set_lists_every_member_of_its_releases` there, the members
+`crates/sigil-engine/tests/components.rs` lists as unnamed, and the set table in
+`docs/runtime-artifacts.md`. Release a new SIGIL version.
 
 Matching a file against these is a comparison with the official archives' contents. It is not a
 signature check.

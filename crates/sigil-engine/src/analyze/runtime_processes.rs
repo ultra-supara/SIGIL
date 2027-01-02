@@ -312,6 +312,7 @@ mod tests {
             process_list: Observability::Observed,
             pid1_visible: true,
             gaps: vec![],
+            ipv6_absent: false,
             details: vec![Detail {
                 process: process(10),
                 exe_id: None,

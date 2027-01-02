@@ -33,6 +33,7 @@ pub mod code;
 pub mod code_abi;
 pub mod code_coverage;
 pub mod coverage;
+pub mod dependency_accounting;
 pub mod dependency_path;
 pub mod dependency_search;
 pub mod diff;
@@ -128,7 +129,8 @@ pub use reference::{
 pub use relation::{
     BindingPremise, BindingState, DeclKind, DependencyContext, DependencySearch, ObligationResult,
     ObligationState, Relation, RuleSupport, RuleSupportRef, SearchDir, SearchRule,
-    ARTIFACTS_DEPENDENCIES, BINARY_DEPENDENCIES,
+    ARTIFACTS_DEPENDENCIES, ARTIFACTS_DEPENDENCY_RESOLUTION, BINARY_DEPENDENCIES,
+    BINARY_DEPENDENCY_RESOLUTION,
 };
 pub use render::aibom::AiBom;
 pub use session::{

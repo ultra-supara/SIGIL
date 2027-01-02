@@ -16,6 +16,8 @@
 runtime  /proc/self/maps        # Rust std reads the main thread's stack bounds at startup
 observe  /proc/net/tcp       ops=open   # listener table (sigil-engine observe::proc; plan §4.6.8)
 observe  /proc/net/tcp6      ops=open   # listener table (observe::proc; plan §4.6.8)
+observe  /proc/sys/net/ipv6  ops=stat   # missing with net/tcp6 when the kernel has no IPv6; asked only then (observe::proc; #177)
+observe  /proc/sys/net/ipv4  ops=stat   # shows that the sysctl tree is there, so a missing ipv6 in it counts (observe::proc; #177)
 observe  /proc               ops=open,list   # enumerate PIDs to attribute listening sockets (observe::proc)
 observe  /proc/{pid}         ops=open,list   # the process directory, opened to read its entries relative to it (observe::proc)
 observe  /proc/{pid}/fd      ops=open,list   # list a process's fds to find socket inodes (observe::proc)

@@ -615,27 +615,48 @@ fn cfg_four_alternatives_and_five_incoming_paths() {
 }
 
 // Each newly discovered predecessor schedules the low-address return block again, even
-// though its value agrees. This reaches the *production* 256-pass limit without a test knob.
+// though its value agrees: `visits` passes, and as many predecessors.
 fn repeated_join(visits: usize) -> Vec<u32> {
     let mut words = vec![0x94000400, 0x94000400, 0x14000002, 0xd65f03c0];
-    for n in 0..visits {
-        let signed_words = -((n + 1) as i32);
-        words.push(0xb4000007 | (((signed_words as u32) & 0x7ffff) << 5));
+    push_jumps_to_return(&mut words, visits);
+    words.push(0xd65f03c0);
+    words
+}
+
+/// `cbz x7` to the return block at word 3, `n` times.
+fn push_jumps_to_return(words: &mut Vec<u32>, n: usize) {
+    for _ in 0..n {
+        let back = 3 - words.len() as i32;
+        words.push(0xb4000007 | (((back as u32) & 0x7ffff) << 5));
     }
+}
+
+/// [`repeated_join`] with the jumps inside a loop that shifts x1 -> x2 -> x3 -> x4: each jump's
+/// state changes on several iterations, so the return block needs several passes for each of its
+/// predecessors. This reaches the *production* pass limit without a test knob.
+fn repeated_join_in_a_loop(jumps: usize) -> Vec<u32> {
+    let mut words = vec![0x94000400, 0x94000400, 0x14000002, 0xd65f03c0];
+    words.extend((1..=4).map(|r| 0xd2800000 | (r << 5) | r)); // mov xr, #r
+    let head = words.len() as i32;
+    words.extend([0xaa0303e4, 0xaa0203e3, 0xaa0103e2]); // mov x4, x3; mov x3, x2; mov x2, x1
+    push_jumps_to_return(&mut words, jumps);
+    let back = head - words.len() as i32;
+    words.push(0xb5000007 | (((back as u32) & 0x7ffff) << 5)); // cbnz x7, head
     words.push(0xd65f03c0);
     words
 }
 
 #[test]
-fn rollback_is_per_function_including_actual_256_pass_limit() {
+fn rollback_is_per_function_including_actual_pass_limit() {
     let f = file(&[]);
     let mut reader = Reader::new(f.as_file(), 0, 0);
     let mut run = Run::new(CodeBudgets::default());
     let image = Image::new(SliceWindow { base: 0, len: 0 }, &[], &mut run).unwrap();
-    let good = cfg(&repeated_join(256), &mut run);
+    // More passes than VALUE_PASSES, one for each predecessor.
+    let good = cfg(&repeated_join(300), &mut run);
     let saved = solve(&good, CodeAbi::ElfAarch64, &image, &mut reader, &mut run).unwrap();
     assert_eq!(saved.calls.len(), 2);
-    let bad = cfg(&repeated_join(257), &mut run);
+    let bad = cfg(&repeated_join_in_a_loop(300), &mut run);
     assert!(matches!(
         solve(&bad, CodeAbi::ElfAarch64, &image, &mut reader, &mut run),
         Err(Failure::Unsettled)

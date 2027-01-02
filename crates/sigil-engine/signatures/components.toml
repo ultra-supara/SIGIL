@@ -8,8 +8,8 @@
 #                                        digits, or underscores
 #
 # There are no regular expressions. A name that two entries match names no component. Every
-# regular member of the embedded reference manifests is matched by exactly one entry
-# (tests/components.rs).
+# regular member of the embedded reference manifests is matched by exactly one entry, except the
+# ones tests/components.rs lists (v0.40.26's license texts and four NVIDIA libraries).
 #
 # `scan = false` (PR-4c-2a): a file whose name names the component is never scanned for
 # signatures (signatures/needles.toml). NVIDIA libraries are identified by name and hash only
@@ -39,8 +39,8 @@ names = [{ exact = "libggml-cuda.so" }]
 key = "ggml-backend/vulkan"
 names = [{ exact = "libggml-vulkan.so" }]
 
-# Upstream ggml's RPC backend. It is in none of the embedded releases (v0.30.5–v0.30.7); a
-# policy may deny it.
+# Upstream ggml's RPC backend. It is in none of the embedded releases (v0.30.5–v0.30.7,
+# v0.40.26); a policy may deny it.
 [[component]]
 key = "ggml-backend/rpc"
 names = [{ exact = "libggml-rpc.so" }]

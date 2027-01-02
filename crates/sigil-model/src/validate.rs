@@ -1586,7 +1586,13 @@ impl<'a> Validator<'a> {
         });
     }
 
-    fn dependency_has_unmodeled_stage(&self, instance: &crate::FileInstance) -> bool {
+    /// Whether a `Complete` dependency check would hide a file that was not analyzed or a name
+    /// that nothing accounts for.
+    fn dependency_has_gap(
+        &self,
+        instance: &crate::FileInstance,
+        accounts: &crate::dependency_accounting::Accounts<'_>,
+    ) -> bool {
         let crate::InstanceContent::Read { artifact } = &instance.content else {
             return false;
         };
@@ -1617,8 +1623,10 @@ impl<'a> Validator<'a> {
                 let Some(abi) = elf.abi else {
                     return true;
                 };
-                !elf.needed.is_empty()
-                    || !facts.gaps.is_empty()
+                elf.needed.iter().any(|needed| {
+                    accounts.source(&instance.id, slice.arch, &abi, needed)
+                        == crate::dependency_accounting::NameSource::Missing
+                }) || !facts.gaps.is_empty()
                     || !abi.is_64
                     || !matches!(
                         (slice.arch, abi.machine),
@@ -1630,11 +1638,33 @@ impl<'a> Validator<'a> {
         }
     }
 
+    fn declares_dependency(&self, instance: &crate::FileInstance) -> bool {
+        crate::dependency_accounting::elf(instance, &self.index.artifacts, &self.index.binaries)
+            .is_some_and(|(artifact, _, elf, _)| {
+                !matches!(
+                    artifact.format,
+                    crate::Format::Elf {
+                        kind: crate::ElfType::Rel
+                    }
+                ) && !elf.needed.is_empty()
+            })
+    }
+
+    fn lists_resolution_limits(&self, check: &str, scope: &crate::Ref) -> bool {
+        self.index
+            .coverage_occurrence(check, scope)
+            .and_then(|entry| entry.unique())
+            .is_some_and(
+                |c| matches!(&c.state, CoverageState::Partial { missing } if !missing.is_empty()),
+            )
+    }
+
     fn deps_values_coverage(&mut self) {
         use crate::{
             is_binary_inspection, is_binary_root, CoverageState, ProcessValueRead, Ref, TriValue,
-            ValueKey, ValueOrigin, ARTIFACTS_DEPENDENCIES, BINARY_CONTAINER, BINARY_DEPENDENCIES,
-            INSTALL_ROOT, RUNTIME_ROLE, SERVICE_UNIT_ROOT, VALUES_CONFIGURED, VALUES_OBSERVED,
+            ValueKey, ValueOrigin, ARTIFACTS_DEPENDENCIES, ARTIFACTS_DEPENDENCY_RESOLUTION,
+            BINARY_CONTAINER, BINARY_DEPENDENCIES, BINARY_DEPENDENCY_RESOLUTION, INSTALL_ROOT,
+            RUNTIME_ROLE, SERVICE_UNIT_ROOT, VALUES_CONFIGURED, VALUES_OBSERVED,
         };
         let s = self.s;
         let index = self.index;
@@ -1761,6 +1791,23 @@ impl<'a> Validator<'a> {
                 }
             }
         }
+        let accounts = s
+            .coverage
+            .iter()
+            .any(|c| {
+                matches!(
+                    c.check.as_str(),
+                    ARTIFACTS_DEPENDENCIES | BINARY_DEPENDENCIES
+                ) && c.state == CoverageState::Complete
+            })
+            .then(|| {
+                crate::dependency_accounting::Accounts::new(
+                    &s.instances,
+                    &self.index.artifacts,
+                    &self.index.binaries,
+                    &s.relations,
+                )
+            });
         if self.new_check(ARTIFACTS_DEPENDENCIES) {
             let scope = root(INSTALL_ROOT).map_or(Ref::Audit, |r| Ref::Root(r.id.clone()));
             if let Some(c) = self.new_coverage(ARTIFACTS_DEPENDENCIES, &scope) {
@@ -1771,15 +1818,29 @@ impl<'a> Validator<'a> {
                         "dependencies without an installation must be Skipped",
                     );
                 }
-                if c.state == CoverageState::Complete
-                    && s.instances.iter().any(|i| {
-                        i.root.as_str() == INSTALL_ROOT && self.dependency_has_unmodeled_stage(i)
-                    })
+                if let Some(accounts) = accounts
+                    .as_ref()
+                    .filter(|_| c.state == CoverageState::Complete)
                 {
-                    self.dependency_error(
-                        &format_args!("coverage[artifacts.dependencies]"),
-                        "Complete dependencies omit unmodeled resolution stages",
-                    );
+                    let files = || {
+                        s.instances
+                            .iter()
+                            .filter(|i| i.root.as_str() == INSTALL_ROOT)
+                    };
+                    if files().any(|i| self.dependency_has_gap(i, accounts)) {
+                        self.dependency_error(
+                            &format_args!("coverage[artifacts.dependencies]"),
+                            "Complete dependencies omit a missing name or an unanalyzed file",
+                        );
+                    }
+                    if files().any(|i| self.declares_dependency(i))
+                        && !self.lists_resolution_limits(ARTIFACTS_DEPENDENCY_RESOLUTION, &scope)
+                    {
+                        self.dependency_error(
+                            &format_args!("coverage[artifacts.dependencies]"),
+                            "Complete dependencies need the limits in artifacts.dependency_resolution",
+                        );
+                    }
                 }
                 if c.state == CoverageState::Complete
                     && s.coverage.iter().any(|d| {
@@ -1812,13 +1873,24 @@ impl<'a> Validator<'a> {
                     let Some(c) = self.new_coverage(BINARY_DEPENDENCIES, &scope) else {
                         continue;
                     };
-                    if c.state == CoverageState::Complete
-                        && self.dependency_has_unmodeled_stage(instance)
+                    if let Some(accounts) = accounts
+                        .as_ref()
+                        .filter(|_| c.state == CoverageState::Complete)
                     {
-                        self.dependency_error(
-                            &format_args!("binary.dependencies on {}", instance.id),
-                            "Complete dependencies omit unmodeled resolution stages",
-                        );
+                        if self.dependency_has_gap(instance, accounts) {
+                            self.dependency_error(
+                                &format_args!("binary.dependencies on {}", instance.id),
+                                "Complete dependencies omit a missing name or an unanalyzed file",
+                            );
+                        }
+                        if self.declares_dependency(instance)
+                            && !self.lists_resolution_limits(BINARY_DEPENDENCY_RESOLUTION, &scope)
+                        {
+                            self.dependency_error(
+                                &format_args!("binary.dependencies on {}", instance.id),
+                                "Complete dependencies need the limits in binary.dependency_resolution",
+                            );
+                        }
                     }
                     let container = self
                         .index

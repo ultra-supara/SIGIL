@@ -8,9 +8,10 @@ use sigil_model::{
     ActiveFeature, ApiProbe, Artifact, CheckId, CodeFacts, Completeness, Coverage, CoverageState,
     Format, KnowledgeRef, Mode, ObservationMeta, Outcome, Ref, RootId, RunRequest, ScanRoot,
     SchemaVersion, Session, SkipReason, SliceId, Timestamp, ToolInfo, Unavailability,
-    UntrustedText, Verdict, ARTIFACTS_CONTAINER, ARTIFACTS_DEPENDENCIES, ARTIFACTS_DISCOVERY,
-    ARTIFACTS_IDENTITY, ARTIFACTS_RELEASE, BINARY_BYTES, BINARY_CODE_BYTES, BINARY_DEPENDENCIES,
-    BINARY_SCAN_BYTES, INSTALL_ROOT, VALUES_CONFIGURED, VALUES_OBSERVED,
+    UntrustedText, Verdict, ARTIFACTS_CONTAINER, ARTIFACTS_DEPENDENCIES,
+    ARTIFACTS_DEPENDENCY_RESOLUTION, ARTIFACTS_DISCOVERY, ARTIFACTS_IDENTITY, ARTIFACTS_RELEASE,
+    BINARY_BYTES, BINARY_CODE_BYTES, BINARY_DEPENDENCIES, BINARY_SCAN_BYTES, INSTALL_ROOT,
+    VALUES_CONFIGURED, VALUES_OBSERVED,
 };
 
 use crate::analyze::binary::CodeCoverageError;
@@ -176,6 +177,7 @@ pub fn observe_session(
     );
     observation.net_ns = proc.own_net_ns;
     observation.mnt_ns = proc.own_mnt_ns;
+    observation.ipv6_absent = proc.ipv6_absent;
     let observed = Some((proc, req.proc_budgets, req.observe_env));
     assemble(
         &req.store,
@@ -330,6 +332,7 @@ fn assemble(
                 ARTIFACTS_CONTAINER,
                 ARTIFACTS_IDENTITY,
                 ARTIFACTS_DEPENDENCIES,
+                ARTIFACTS_DEPENDENCY_RESOLUTION,
                 VALUES_CONFIGURED,
             ]
             .contains(&check.as_str())
@@ -428,7 +431,7 @@ fn assemble(
             },
             req.deps_budgets,
         );
-        coverage.push(
+        coverage.extend(
             deps_coverage::for_install(&dependencies, &instances, &discovery, &container)
                 .map_err(InspectError::Internal)?,
         );
@@ -682,9 +685,11 @@ pub fn binary_session(
     // Binary inspection has no installation or observed-process inputs for these checks.
     for check in &session.request.required_checks {
         let by = match check.as_str() {
-            ARTIFACTS_DEPENDENCIES | VALUES_CONFIGURED => SkipReason::Flag {
-                flag: "--install-dir".to_string(),
-            },
+            ARTIFACTS_DEPENDENCIES | ARTIFACTS_DEPENDENCY_RESOLUTION | VALUES_CONFIGURED => {
+                SkipReason::Flag {
+                    flag: "--install-dir".to_string(),
+                }
+            }
             VALUES_OBSERVED => SkipReason::ModeDisabled,
             _ => continue,
         };

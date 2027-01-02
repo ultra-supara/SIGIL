@@ -781,6 +781,55 @@ mod tests {
         );
     }
 
+    /// `jmp` over a cleanup block (`call connect; ret`), then `head`, `jumps` jumps back to the
+    /// cleanup block (`test eax, eax; je`), and `tail`, given its address and `head`'s.
+    fn shared_cleanup(head: &[u8], jumps: usize, tail: impl Fn(u64, u64) -> Vec<u8>) -> Vec<u8> {
+        let mut code = vec![0xeb, 0x06, 0xe8];
+        code.extend(rel32(0x1007, 0x2000));
+        code.push(0xc3);
+        code.extend(head);
+        for _ in 0..jumps {
+            code.extend([0x85, 0xc0, 0x0f, 0x84]);
+            code.extend(rel32(0x1000 + code.len() as u64 + 4, 0x1002));
+        }
+        code.extend(tail(0x1000 + code.len() as u64, 0x1008));
+        code
+    }
+
+    #[test]
+    fn a_block_with_more_predecessors_than_value_passes_settles() {
+        // The cleanup block runs once for each jump to it: 300 times, over 256.
+        let code = shared_cleanup(&[], 300, |_, _| vec![0xc3]);
+        let (rec, gaps) = confirmed(&code, Kind::Shared);
+        assert_eq!(gaps, Vec::<String>::new());
+        assert_eq!(rec.call_sites.len(), 1);
+        assert_eq!(rec.call_sites[0].addr, 0x1002);
+    }
+
+    #[test]
+    fn a_block_past_its_pass_limit_is_a_gap() {
+        // The same jumps inside a loop that shifts rdi -> rsi -> rdx -> rcx: every jump's state
+        // changes on several of its iterations, so the cleanup block needs several passes for
+        // each of its 300 predecessors, and the limit allows 256 and one for each.
+        let head = [
+            0x48, 0x89, 0xd1, // mov rcx, rdx
+            0x48, 0x89, 0xf2, // mov rdx, rsi
+            0x48, 0x89, 0xfe, // mov rsi, rdi
+        ];
+        let code = shared_cleanup(&head, 300, |at, head| {
+            let mut tail = vec![0x85, 0xc9, 0x0f, 0x85]; // test ecx, ecx; jne head
+            tail.extend(rel32(at + 8, head));
+            tail.push(0xc3);
+            tail
+        });
+        let (rec, gaps) = confirmed(&code, Kind::Shared);
+        assert!(rec.call_sites.is_empty());
+        assert_eq!(
+            gaps,
+            ["code: connect referenced at 0x1003: function at 0x1000: values did not settle"]
+        );
+    }
+
     #[test]
     fn references_outside_fdes_and_in_overlaps_are_gaps() {
         let mut code = vec![0xe8];

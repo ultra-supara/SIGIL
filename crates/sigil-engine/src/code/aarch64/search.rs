@@ -7,7 +7,7 @@ use crate::code::image::aarch64::{
 };
 use crate::code::image::FdeAt;
 use crate::code::reader::Reader;
-use crate::code::{Run, Work, VALUE_PASSES};
+use crate::code::{pass_limit, Run, Work};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -168,7 +168,7 @@ pub(crate) fn resolve_cfg(
     let mut passes = BTreeMap::new();
     while let Some(at) = pending.pop_first() {
         let count = passes.entry(at).or_insert(0u32);
-        if *count == VALUE_PASSES {
+        if *count == pass_limit(predecessors.get(&at).map_or(0, Vec::len)) {
             failure(run, at, "GOT provenance did not settle")?;
         }
         *count += 1;

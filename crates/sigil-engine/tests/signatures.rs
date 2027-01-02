@@ -893,7 +893,7 @@ fn each_input_has_its_identity_state() {
     // The NVIDIA library alone closes the check.
     let (_d, paths) = files(&[("libcudart.so.12", &rpc_library())]);
     let s = inspect(&paths, NamedBudgets::default());
-    assert_eq!(missing(&s), [BINARY_DEPENDENCIES]);
+    assert!(missing(&s).is_empty(), "{:?}", missing(&s));
 }
 
 #[test]
