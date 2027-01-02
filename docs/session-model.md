@@ -97,7 +97,8 @@ observation, not a current getenv result.
   - a layer's lookup is `NotLookedUp` exactly when its digest is malformed (a well-formed digest
     is `sha256:` + 64 lowercase hex digits);
   - a found blob is the instance at `blobs/sha256-<hex>` in the manifest's root;
-  - a license is the text read from the license layer's blob.
+  - each license is the text read from its license layer's blob, and `more_licenses`, when not
+    empty, has one entry per license layer after the first.
 - **A listener is an observed socket:**
   - its address is an IP address;
   - a listener owned by a process names a recorded process;
@@ -649,7 +650,7 @@ The full session validates. `crates/sigil-model/tests/docs.rs` checks this excer
 |---|---|---|
 | Session root | `Session`, `SchemaVersion`, `ToolInfo`, `KnowledgeRef`, `RunRequest`, `ObservationMeta` | One run. Knowledge hashes, the request (deterministic), and observation metadata (not analysis) |
 | Content and placement | `Artifact`, `Slice`, `FileInstance`, `InstanceContent`, `StatInfo`, `Stability` | What was read and where it was found, with change detection |
-| Model store | `Model`, `ModelProvenance`, `ModelLayer`, `LayerRole`, `BlobLookup`, `LicenseText` | One manifest, what its path says, its layers as written with how each blob lookup ended, and the license text read |
+| Model store | `Model`, `ModelProvenance`, `ModelLayer`, `LayerRole`, `BlobLookup`, `LicenseText` | One manifest, what its path says, its layers as written with how each blob lookup ended, and the text read from each license layer |
 | Process observation | `ProcessObs`, `ProcessRef`, `MappingObs`, `MapsRead`, `NsInode` | What was seen in a process during the observation (`at`): its name, arguments, executable, network namespace, whether its fds could be listed, and its mappings, with how much of its `maps` they stand for (`maps_read`: `Whole`, `Part`, or `NotRead`; PR-4d-2) |
 | Listeners | `Listener`, `Protocol`, `ListenerOwner` | Listening sockets in SIGIL's network namespace, and who holds each one as far as the readable fd tables show. Never attributed by port |
 | Active probes | `ActiveFeature`, `ApiProbe`, `ProbeResult`, `ProbePhase` | What `--active` asked for (`request.active`) and how each probe ended. A refused connection is an observation (`NotPresent` with basis `ConnectionRefused`); a timeout is not |
@@ -1024,6 +1025,7 @@ Some are always written; empty lists and optional `None` additions may be omitte
 | `artifacts[].code_slice_inventory` | #48 M3-A | `None` (no typed slice inventory) |
 | `binaries[].container.MachO.little_endian` | #48 M3-A | `None` (byte order not recorded) |
 | `code[].call_sites[].args_layout` | #48 M3-A | `None` (legacy argument layout) |
+| `models[].more_licenses` | #179 | `[]` (with several license layers in `layers`: their other texts were not recorded) |
 | `code[].call_sites[].target.Import.macho_import` | #48 M3-A | `None` (no Mach-O call witness) |
 
 The schema leaves these backward-compatible additions out of `required`. New definitions
@@ -1031,13 +1033,13 @@ have their own required fields: `DependencyContext.search` is mandatory in both 
 and serde when the new context object is present.
 The five PR-4d-3 optional outer fields all default to `None` and are omitted when `None`.
 
-`reference_matches`, `binaries`, an ELF's `returns`, and a Mach-O's `imports` are written only
-when they have entries. The new optional outer fields are written only when present; legacy
-missing fields do not become fabricated evidence on read.
+`reference_matches`, `binaries`, an ELF's `returns`, a Mach-O's `imports`, and a model's
+`more_licenses` are written only when they have entries. The new optional outer fields are
+written only when present; legacy missing fields do not become fabricated evidence on read.
 
 The schema is **backward compatible, not forward compatible.**
 - This SIGIL reads every `sigil-session/1` an earlier SIGIL wrote.
-- An earlier SIGIL may refuse a session this one writes. Every type denies unknown fields and variants, so a build from before PR-3b-2 refuses a session with `request.active` or `probes`, one from before PR-4a a session with `reference_matches`, one from before PR-4b-1 a session with `binaries`, one from before PR-4b-2a a binary inspection (`discovered_by: Argument`), one from before PR-5a a session with `request.code`, one from before PR-4c-2b a session with an ELF's `returns`, and one from before PR-4c-3b a session with a Mach-O's `imports`. A build from before PR-4d-1 refuses a session from `--service-unit`: its unit is discovered by `Argument` outside a binary root. A build from before PR-4d-2 refuses a session that records a process, since each one has `maps_read`; it reads any other, since the other types existed, but checks less of it. A validation rule can refuse one too: by C6, a build from before #105 refuses a session with a `cxx.*` hint on a Mach-O import bound to `/usr/lib/libc++.1.dylib`.
+- An earlier SIGIL may refuse a session this one writes. Every type denies unknown fields and variants, so a build from before PR-3b-2 refuses a session with `request.active` or `probes`, one from before PR-4a a session with `reference_matches`, one from before PR-4b-1 a session with `binaries`, one from before PR-4b-2a a binary inspection (`discovered_by: Argument`), one from before PR-5a a session with `request.code`, one from before PR-4c-2b a session with an ELF's `returns`, and one from before PR-4c-3b a session with a Mach-O's `imports`. One from before #179 refuses a session with `more_licenses`. A build from before PR-4d-1 refuses a session from `--service-unit`: its unit is discovered by `Argument` outside a binary root. A build from before PR-4d-2 refuses a session that records a process, since each one has `maps_read`; it reads any other, since the other types existed, but checks less of it. A validation rule can refuse one too: by C6, a build from before #105 refuses a session with a `cxx.*` hint on a Mach-O import bound to `/usr/lib/libc++.1.dylib`.
 - A pre-PR-4d-3 reader can reject the new ABI, namespace, read, context and proof fields and
   DirectPath variant. Current readers still load and render old sessions. Policy compatibility
   is separate: the expanded check catalog and changed built-in policy digest can make current

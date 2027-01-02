@@ -34,7 +34,7 @@ its manifest names.
 | `manifests/` | Walked through SafeFs: sorted, bounded, loops end | FIFOs, sockets, devices, dangling links. A link out of the scan roots is recorded, and makes the inventory `Partial` |
 | A manifest | Up to 1 MiB (`manifest_bytes`), once | A larger one: `BudgetExceeded` on that manifest |
 | A blob | Only for a well-formed digest (`sha256:` + 64 lowercase hex digits), at `blobs/sha256-<hex>`, once per run, hashed as a stream | A malformed digest is never looked up. A blob reached through a link out of the scan roots is recorded with `OutsideScanRoots` |
-| The license | The first 4096 bytes of the license layer's blob (`application/vnd.ollama.image.license`), for an SPDX identifier and a 256-byte excerpt | — |
+| The licenses | The first 4096 bytes of each license layer's blob (`application/vnd.ollama.image.license`), for an SPDX identifier and a 256-byte excerpt | — |
 
 The model filter (`model_filter`, an exact display name) applies before a manifest is read. Other
 manifests are never opened.
@@ -51,6 +51,7 @@ manifests are never opened.
 | `model.license_missing` | WARN | no license layer | license checked |
 | — | — | the license layer's digest is malformed or its blob is missing | license `Partial` |
 | — | — | the license layer's blob exists but was not read, or could not be resolved | license `Error` |
+| — | — | of several license layers, one or more is open in one of these ways; each gap names its layer (`layer 5: license blob`) | license `Partial` |
 | `model.manifest_unparseable` | WARN | a manifest that is not JSON, or a descriptor without a string digest | inventory `Error` on that manifest |
 | `model.provenance_unknown` | WARN | a path too shallow to name a model; never reported with a filter | — |
 | `model.not_found` | WARN | a filter matched no manifest, and the listing of `manifests/` was complete | — |
@@ -72,10 +73,16 @@ manifests are never opened.
   or `Vanished` when the file's metadata or identity changed across the read. What was read is
   kept, but:
   - a blob leaves integrity `Partial`, with no mismatch finding;
-  - the license blob leaves the license check `Partial`;
+  - a license blob leaves the license check `Partial`;
   - a manifest yields no finding about its model, and leaves its inventory, integrity, and license
     `Partial`;
   - an unparseable manifest yields no `model.manifest_unparseable`; its inventory stays `Error`.
+
+- **A manifest can have several license layers** (`llama3.2:3b` has a license and a use policy).
+  `Model.license` is the text of the first with a well-formed digest. `Model.more_licenses` has one
+  entry for each other license layer, in manifest order: its text, or `null` when it was not read.
+  It is written only when there is such a layer. `model_store.license` is `Complete` only when
+  every license layer was read.
 
 Each finding has one `Observed` condition naming the files it rests on: the manifest, and for a
 mismatch the blob and what it holds. Findings about one layer carry its index in their ID.

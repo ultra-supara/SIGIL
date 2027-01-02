@@ -157,6 +157,7 @@ const OPTIONAL_ON_READ: &[(&str, &str)] = &[
     ("ElfFacts", "abi"),
     ("ProcessObs", "mnt_ns"),
     ("FileInstance", "path_proof"),
+    ("Model", "more_licenses"),
 ];
 
 /// Definitions that are strings (IDs, timestamps, text) or have no Rust type of their own.
@@ -893,6 +894,14 @@ fn gallery() -> Vec<(&'static str, Value)> {
                     spdx: Some("MIT".to_string()),
                     excerpt: t("MIT"),
                 }),
+                more_licenses: vec![
+                    None,
+                    Some(LicenseText {
+                        artifact: id(&format!("sha256:{}", hex(0x14))),
+                        spdx: None,
+                        excerpt: t("Use policy"),
+                    }),
+                ],
             },
         ),
         sample(

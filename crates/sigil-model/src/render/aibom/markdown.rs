@@ -7,8 +7,11 @@
 use crate::artifact::ElfType;
 use crate::artifact::Format;
 
-use super::super::md::{self, esc, joined, section, table};
+use super::super::md::{self, esc, joined, licenses, section, table};
 use super::super::{action, identity_status, kind, mode, subject, treatment};
+use crate::model::LICENSE_MEDIA_TYPE;
+use crate::text::UntrustedText;
+
 use super::{AiBom, BomBlob, BomModel, ReleaseBasisKind};
 
 /// The report of `bom`. The same AI-BOM gives the same bytes.
@@ -139,13 +142,21 @@ fn model_row(m: &BomModel) -> Vec<String> {
         count(|b| matches!(b, BomBlob::Unresolved { .. })),
         count(|b| matches!(b, BomBlob::NotLookedUp)),
     );
-    let license = match &m.license {
-        Some(l) => match &l.spdx {
-            Some(spdx) => esc(spdx),
-            None => esc("present, not identified"),
-        },
-        None => esc("none"),
-    };
+    let license_layers = m
+        .layers
+        .iter()
+        .filter(|l| {
+            l.media_type.as_ref().and_then(UntrustedText::as_str) == Some(LICENSE_MEDIA_TYPE)
+        })
+        .count();
+    let license = licenses(
+        m.license.as_ref().map(|l| l.spdx.as_deref()),
+        m.more_licenses
+            .iter()
+            .map(|l| l.as_ref().map(|l| l.spdx.as_deref())),
+        license_layers,
+        "none",
+    );
     vec![
         esc(m.id.as_str()),
         m.name.markdown_inline(),

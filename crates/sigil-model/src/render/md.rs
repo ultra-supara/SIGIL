@@ -15,6 +15,33 @@ pub(crate) fn esc(text: &str) -> String {
     UntrustedText::new(text).markdown_inline()
 }
 
+/// A model's license cell. With one license layer: its identifier, or `none` without a text. With
+/// several: each layer's, `license_layer`'s first, then the others in manifest order.
+/// `license_layers` is how many the manifest has; a session written before `more_licenses`
+/// recorded one.
+pub(crate) fn licenses<'a>(
+    first: Option<Option<&'a str>>,
+    more: impl ExactSizeIterator<Item = Option<Option<&'a str>>>,
+    license_layers: usize,
+    none: &str,
+) -> String {
+    let text = |l: Option<Option<&'a str>>, unread: &str| match l {
+        Some(Some(spdx)) => spdx.to_string(),
+        Some(None) => "present, not identified".to_string(),
+        None => unread.to_string(),
+    };
+    if license_layers < 2 {
+        return esc(&text(first, none));
+    }
+    let unrecorded = (license_layers - 1).saturating_sub(more.len());
+    let mut cell = vec![text(first, "not read")];
+    cell.extend(more.map(|l| text(l, "not read")));
+    if unrecorded > 0 {
+        cell.push(format!("{unrecorded} more not recorded"));
+    }
+    esc(&cell.join("; "))
+}
+
 pub(crate) fn section(out: &mut String, title: &str) {
     out.push_str("## ");
     out.push_str(&esc(title));

@@ -61,7 +61,7 @@ use crate::identity::{
 };
 use crate::index::{OrderedMap, SessionIndex, SessionLookup};
 use crate::load::{ProcessValue, ProcessValueRead, TriValue, ValueKey, ValueOrigin};
-use crate::model::{digest_hex, BlobLookup};
+use crate::model::{digest_hex, BlobLookup, ModelLayer};
 use crate::probe::{is_loopback, ActiveFeature, ProbeResult, RUNTIME_API_VERSION};
 use crate::reference::{
     EntryKind, MemberResult, ReferenceMatch, ARTIFACTS_DISCOVERY, ARTIFACTS_RELEASE, INSTALL_ROOT,
@@ -107,7 +107,7 @@ pub enum ValidationError {
         model: ModelId,
         digest: String,
     },
-    /// A model's license is not what was read from its license layer's blob.
+    /// A model's licenses are not what was read from its license layers' blobs.
     LicenseInconsistent {
         model: ModelId,
     },
@@ -426,7 +426,7 @@ impl fmt::Display for ValidationError {
                 "coverage[{check}]: an absence on a refused connection must cite probes, each refused"
             ),
             LicenseInconsistent { model } => {
-                write!(f, "models[{model}]: the license must be the text read from the license layer's blob")
+                write!(f, "models[{model}]: each license must be the text read from its license layer's blob")
             }
             MappingOfAnotherProcess { pid, at } => write!(f, "{at}: mapping of process {pid} recorded under another process"),
             StatusUnsupported { subject, component, status } => {
@@ -1267,7 +1267,7 @@ impl<'a> Validator<'a> {
     }
 
     /// A model's manifest and blobs exist; each blob is the one its well-formed digest names;
-    /// a license is the text read from the license layer's blob.
+    /// each license is the text read from its license layer's blob.
     fn models(&mut self) {
         let s = self.s;
         let index = self.index;
@@ -1316,21 +1316,28 @@ impl<'a> Validator<'a> {
                     });
                 }
             }
-            if let Some(license) = &model.license {
+            let read = |layer: &ModelLayer| match &placed(layer.blob.instance()?)?.content {
+                InstanceContent::Read { artifact } => Some(artifact),
+                InstanceContent::NotRead { .. } => None,
+            };
+            let more = &model.more_licenses;
+            for license in model.license.iter().chain(more.iter().flatten()) {
                 self.artifact(&license.artifact, &at);
-                let read = model
-                    .license_layer()
-                    .and_then(|l| l.blob.instance())
-                    .and_then(placed)
-                    .and_then(|i| match &i.content {
-                        InstanceContent::Read { artifact } => Some(artifact),
-                        InstanceContent::NotRead { .. } => None,
-                    });
-                if read != Some(&license.artifact) {
-                    self.errors.push(ValidationError::LicenseInconsistent {
-                        model: model.id.clone(),
-                    });
-                }
+            }
+            let first = model
+                .license
+                .as_ref()
+                .is_none_or(|l| model.license_layer().and_then(read) == Some(&l.artifact));
+            // A session written before `more_licenses` has none, whatever its layers.
+            let others = more.is_empty()
+                || model
+                    .more_license_layers()
+                    .map(read)
+                    .eq(more.iter().map(|l| l.as_ref().map(|l| &l.artifact)));
+            if !first || !others {
+                self.errors.push(ValidationError::LicenseInconsistent {
+                    model: model.id.clone(),
+                });
             }
         }
     }

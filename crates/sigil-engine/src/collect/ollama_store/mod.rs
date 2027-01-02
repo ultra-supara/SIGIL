@@ -315,8 +315,13 @@ impl Collector<'_> {
             provenance: path.provenance,
             layers,
             license: None,
+            more_licenses: vec![],
         };
-        model.license = self.license(&model);
+        model.license = model.license_layer().and_then(|l| self.license(l));
+        model.more_licenses = model
+            .more_license_layers()
+            .map(|l| self.license(l))
+            .collect();
         self.facts.models.push(model);
     }
 
@@ -366,9 +371,8 @@ impl Collector<'_> {
         lookup
     }
 
-    /// The license text, when the license layer's blob was read.
-    fn license(&self, model: &Model) -> Option<LicenseText> {
-        let layer = model.license_layer()?;
+    /// The text of a license layer, when its blob was read.
+    fn license(&self, layer: &ModelLayer) -> Option<LicenseText> {
         let blob = layer.blob.instance()?;
         let placed = self.facts.instances.iter().find(|i| i.id == *blob)?;
         let InstanceContent::Read { artifact } = &placed.content else {

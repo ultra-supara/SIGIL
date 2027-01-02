@@ -618,7 +618,12 @@
         "manifest": {"$ref": "#/$defs/InstanceId"},
         "provenance": {"$ref": "#/$defs/ModelProvenance"},
         "layers": {"type": "array", "items": {"$ref": "#/$defs/ModelLayer"}},
-        "license": {"anyOf": [{"$ref": "#/$defs/LicenseText"}, {"type": "null"}]}
+        "license": {"anyOf": [{"$ref": "#/$defs/LicenseText"}, {"type": "null"}]},
+        "more_licenses": {
+          "description": "The texts of the other license layers, one entry per layer in manifest order, null when a layer's text was not read. Written only when not empty. Missing with several license layers: the session was written before this field.",
+          "type": "array",
+          "items": {"anyOf": [{"$ref": "#/$defs/LicenseText"}, {"type": "null"}]}
+        }
       }
     },
     "ModelProvenance": {
@@ -679,7 +684,7 @@
     },
     "LayerRole": {"type": "string", "enum": ["Config", "Layer"]},
     "LicenseText": {
-      "description": "What was read from the license layer's blob.",
+      "description": "What was read from a license layer's blob.",
       "type": "object",
       "additionalProperties": false,
       "required": ["artifact", "spdx", "excerpt"],

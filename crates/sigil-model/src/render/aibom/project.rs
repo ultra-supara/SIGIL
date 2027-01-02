@@ -7,7 +7,7 @@ use crate::artifact::InstanceContent;
 use crate::coverage::CoverageState;
 use crate::id::{CheckId, InstanceId, Sha256Hex};
 use crate::identity::ReleaseBasis;
-use crate::model::BlobLookup;
+use crate::model::{BlobLookup, LicenseText};
 use crate::session::{KnowledgeKind, SchemaVersion, Session};
 use crate::text::UntrustedText;
 
@@ -16,6 +16,13 @@ use super::{
     BomModel, BomOpenQuestion, BomProcess, BomRelease, BomRuntime, BomSlice, BomViolation,
     CheckSummary, ReleaseBasisKind, SessionLink,
 };
+
+fn license(l: &LicenseText) -> BomLicense {
+    BomLicense {
+        spdx: l.spdx.clone(),
+        excerpt: l.excerpt.clone(),
+    }
+}
 
 /// The coverage state names `CheckSummary.states` uses, one per `CoverageState` variant.
 pub const STATE_NAMES: &[&str] = &[
@@ -119,10 +126,12 @@ pub fn project(session: &Session, sha256: Sha256Hex) -> AiBom {
                     },
                 })
                 .collect(),
-            license: m.license.as_ref().map(|l| BomLicense {
-                spdx: l.spdx.clone(),
-                excerpt: l.excerpt.clone(),
-            }),
+            license: m.license.as_ref().map(license),
+            more_licenses: m
+                .more_licenses
+                .iter()
+                .map(|l| l.as_ref().map(license))
+                .collect(),
         })
         .collect();
 

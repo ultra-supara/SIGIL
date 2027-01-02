@@ -4,7 +4,7 @@
 //! - the manifest it was read from;
 //! - the provenance its path gives;
 //! - each layer's digest as written, with the blob instance found for it;
-//! - the license text read from the license layer.
+//! - the license text read from each license layer.
 //!
 //! Whether a blob is missing, malformed, unread, or does not match its digest is derived from those
 //! facts and the blob instance's content. It is never stored, so it cannot contradict them. How
@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::id::{ArtifactId, InstanceId, ModelId, Sha256Hex};
 use crate::text::UntrustedText;
 
-/// The media type of the layer that holds a model's license text.
+/// The media type of a layer that holds a license text.
 pub const LICENSE_MEDIA_TYPE: &str = "application/vnd.ollama.image.license";
 
 /// One model: a manifest under `manifests/` and the blobs it references.
@@ -31,8 +31,14 @@ pub struct Model {
     pub provenance: ModelProvenance,
     /// The config first, then the layers in manifest order.
     pub layers: Vec<ModelLayer>,
-    /// Present exactly when the license layer's blob was read.
+    /// The text of [`Model::license_layer`]: present exactly when its blob was read.
     pub license: Option<LicenseText>,
+    /// The texts of [`Model::more_license_layers`], one entry per layer in the same order, `None`
+    /// when its blob was not read (#179). Optional on read and written only when not empty, so a
+    /// model with at most one license layer keeps its bytes. Empty with more license layers in
+    /// `layers`: the session was written before this field, and says nothing of their texts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_licenses: Vec<Option<LicenseText>>,
 }
 
 /// Where a model comes from, as its manifest path says: `<registry>/<namespace...>/<model>/<tag>`.
@@ -89,7 +95,7 @@ pub enum LayerRole {
     Layer,
 }
 
-/// What was read from the license layer's blob.
+/// What was read from a license layer's blob.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LicenseText {
@@ -108,12 +114,36 @@ pub fn digest_hex(digest: &str) -> Option<Sha256Hex> {
 }
 
 impl Model {
-    /// The layer that holds the license: the first with the license media type and a well-formed
-    /// digest.
-    pub fn license_layer(&self) -> Option<&ModelLayer> {
-        self.layers.iter().find(|l| {
+    /// Every layer with the license media type and its index in `layers`, in manifest order.
+    pub fn license_layers(&self) -> impl Iterator<Item = (usize, &ModelLayer)> {
+        self.layers.iter().enumerate().filter(|(_, l)| {
             l.media_type.as_ref().and_then(UntrustedText::as_str) == Some(LICENSE_MEDIA_TYPE)
-                && l.digest.as_str().and_then(digest_hex).is_some()
         })
+    }
+
+    /// The license layer [`Model::license`] is the text of: the first with a well-formed digest.
+    pub fn license_layer(&self) -> Option<&ModelLayer> {
+        self.license_layers()
+            .map(|(_, l)| l)
+            .find(|l| l.digest.as_str().and_then(digest_hex).is_some())
+    }
+
+    /// The other license layers, in manifest order: all but [`Model::license_layer`], or all but
+    /// the first when no digest is well formed.
+    pub fn more_license_layers(&self) -> impl Iterator<Item = &ModelLayer> {
+        let main = self
+            .license_layers()
+            .position(|(_, l)| l.digest.as_str().and_then(digest_hex).is_some())
+            .unwrap_or(0);
+        self.license_layers()
+            .enumerate()
+            .filter(move |(n, _)| *n != main)
+            .map(|(_, (_, l))| l)
+    }
+
+    /// Whether the session has an entry for every license layer. It has not when it was written
+    /// before `more_licenses`.
+    pub fn records_every_license_layer(&self) -> bool {
+        self.more_licenses.len() == self.more_license_layers().count()
     }
 }

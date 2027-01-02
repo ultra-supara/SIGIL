@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
+use common::diff_cases::{add_license, forget_more_licenses};
 use common::*;
 use sha2::{Digest, Sha256};
 use sigil_model::render;
@@ -196,6 +197,54 @@ fn layers_say_where_each_blob_was_found_and_what_was_read() {
         project(&s, sha(&s)).models[0].layers[0].blob,
         BomBlob::NotLookedUp
     );
+}
+
+/// The model's license cell, the last of its row, in the session report and the AI-BOM report.
+fn license_cells(s: &Session) -> [String; 2] {
+    [
+        render::markdown::render_session(s),
+        markdown(&project(s, sha(s))),
+    ]
+    .map(|md| {
+        let row = md
+            .lines()
+            .find(|l| l.starts_with("| model") && l.contains("m\\:latest"))
+            .unwrap_or_else(|| panic!("no model row in {md}"));
+        let cell = row.trim_end_matches(" |").rsplit(" | ").next().unwrap();
+        cell.to_string()
+    })
+}
+
+#[test]
+fn every_license_layer_is_shown() {
+    let one = with_model();
+    assert_eq!(license_cells(&one), ["MIT", "MIT"]);
+    assert!(!json(&project(&one, sha(&one))).contains("more_licenses"));
+
+    let mut two = with_model();
+    add_license(&mut two, 0x24);
+    let bom = project(&two, sha(&two));
+    let more = &bom.models[0].more_licenses;
+    assert_eq!(more.len(), 1);
+    let second = more[0].as_ref().unwrap();
+    assert_eq!((&second.spdx, &second.excerpt), (&None, &t("Use policy")));
+    let read: AiBom = serde_json::from_str(&json(&bom)).unwrap();
+    assert_eq!(read, bom);
+    let shown = esc("MIT; present, not identified");
+    assert_eq!(license_cells(&two), [shown.clone(), shown]);
+
+    // The second layer was not read, or the session was written before `more_licenses`.
+    let mut unread = two.clone();
+    unread.models[0].more_licenses = vec![None];
+    let shown = esc("MIT; not read");
+    assert_eq!(license_cells(&unread), [shown.clone(), shown]);
+    forget_more_licenses(&mut two);
+    let shown = esc("MIT; 1 more not recorded");
+    assert_eq!(license_cells(&two), [shown.clone(), shown]);
+}
+
+fn esc(text: &str) -> String {
+    t(text).markdown_inline()
 }
 
 #[test]

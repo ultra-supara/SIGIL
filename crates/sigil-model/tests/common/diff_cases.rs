@@ -298,6 +298,7 @@ pub fn add_model_n(s: &mut Session) {
             spdx: Some("MIT".to_string()),
             excerpt: t("MIT"),
         }),
+        more_licenses: vec![],
     });
     s.coverage.extend([
         coverage(INTEGRITY, Ref::Model(id(MODEL_N)), CoverageState::Complete),
@@ -371,6 +372,37 @@ pub fn cut_short(s: &mut Session, check: &str, scope: &Ref, why: &str) {
         },
     );
     settle(s);
+}
+
+/// A license text of content `byte×32`, as a diff records it.
+pub fn license_entry(byte: u8, spdx: Option<&str>) -> LicenseEntry {
+    LicenseEntry {
+        artifact: id(&format!("sha256:{}", hex(byte))),
+        spdx: spdx.map(str::to_string),
+    }
+}
+
+/// Model `m` has one more license layer, of content `byte×32`, read and not identified.
+pub fn add_license(s: &mut Session, byte: u8) {
+    let (digest, blob, artifact) = add_blob(s, byte, u64::from(byte));
+    let m = model_mut(s, MODEL_M);
+    m.layers.push(layer(
+        LayerRole::Layer,
+        Some(LICENSE_MEDIA),
+        &digest,
+        found(&blob),
+    ));
+    m.more_licenses.push(Some(LicenseText {
+        artifact,
+        spdx: None,
+        excerpt: t("Use policy"),
+    }));
+}
+
+/// Model `m` as a SIGIL before `more_licenses` recorded it: the first license only, and the
+/// check closed on it.
+pub fn forget_more_licenses(s: &mut Session) {
+    model_mut(s, MODEL_M).more_licenses.clear();
 }
 
 /// Model `model`'s license, read again, is `spdx`.
@@ -1178,8 +1210,15 @@ pub fn every_change() -> Vec<Change> {
             current: LicenseState::NoLayer,
         },
         Change::LicenseChanged {
-            model,
+            model: model.clone(),
             baseline: LicenseState::Unidentified,
+            current: LicenseState::NoLayer,
+        },
+        Change::LicenseChanged {
+            model,
+            baseline: LicenseState::Several {
+                licenses: vec![license_entry(0x13, Some("MIT")), license_entry(0x24, None)],
+            },
             current: LicenseState::NoLayer,
         },
         Change::FileAdded {

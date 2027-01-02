@@ -372,6 +372,16 @@ pub enum LicenseState {
     Spdx { id: String },
     /// A license layer, read, whose license was not identified.
     Unidentified,
+    /// Several license layers, all read, in manifest order (#179).
+    Several { licenses: Vec<LicenseEntry> },
+}
+
+/// One of several license texts. The content tells apart two texts that were not identified.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LicenseEntry {
+    pub artifact: ArtifactId,
+    pub spdx: Option<String>,
 }
 
 /// A release claim, with its basis reduced to its kind (as in the AI-BOM).

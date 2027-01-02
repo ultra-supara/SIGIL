@@ -3,6 +3,7 @@
 
 mod common;
 
+use common::diff_cases::{add_license, forget_more_licenses};
 use common::*;
 use sigil_model::*;
 
@@ -1463,6 +1464,29 @@ fn a_license_is_the_text_of_the_license_layers_blob() {
         |e| matches!(e, ValidationError::LicenseInconsistent { .. }),
         "a license whose blob was not read",
     );
+}
+
+#[test]
+fn the_other_licenses_follow_their_layers() {
+    let mut two = with_model();
+    add_license(&mut two, 0x24);
+    assert_valid(&two);
+    // Written before `more_licenses`.
+    let mut old = two.clone();
+    forget_more_licenses(&mut old);
+    assert_valid(&old);
+
+    let inconsistent =
+        |e: &ValidationError| matches!(e, ValidationError::LicenseInconsistent { .. });
+    let mut s = two.clone();
+    s.models[0].more_licenses[0] = None;
+    assert_rejected(&s, inconsistent, "a license layer read without its text");
+    let mut s = two.clone();
+    s.models[0].more_licenses.push(None);
+    assert_rejected(&s, inconsistent, "more licenses than license layers");
+    let mut s = two;
+    s.models[0].more_licenses[0] = s.models[0].license.clone();
+    assert_rejected(&s, inconsistent, "the second layer with the first's text");
 }
 
 #[test]

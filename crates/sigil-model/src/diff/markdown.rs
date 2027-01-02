@@ -545,8 +545,8 @@ fn row(change: &Change) -> (usize, Vec<String>) {
             vec![
                 esc("license"),
                 esc(model.as_str()),
-                esc(license(baseline)),
-                esc(license(current)),
+                esc(&license(baseline)),
+                esc(&license(current)),
             ],
         ),
         Change::FileAdded {
@@ -794,11 +794,19 @@ fn text_or_absent(text: Option<&UntrustedText>) -> String {
     text.map_or_else(|| esc("absent"), UntrustedText::markdown_inline)
 }
 
-fn license(l: &LicenseState) -> &str {
+fn license(l: &LicenseState) -> String {
     match l {
-        LicenseState::NoLayer => "no license layer",
-        LicenseState::Spdx { id } => id,
-        LicenseState::Unidentified => "not identified",
+        LicenseState::NoLayer => "no license layer".to_string(),
+        LicenseState::Spdx { id } => id.clone(),
+        LicenseState::Unidentified => "not identified".to_string(),
+        LicenseState::Several { licenses } => licenses
+            .iter()
+            .map(|l| {
+                let name = l.spdx.as_deref().unwrap_or("not identified");
+                format!("{name} ({})", l.artifact)
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
     }
 }
 

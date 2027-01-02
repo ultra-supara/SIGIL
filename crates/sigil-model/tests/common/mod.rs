@@ -1638,6 +1638,7 @@ pub fn with_model() -> Session {
             spdx: Some("MIT".to_string()),
             excerpt: t("MIT"),
         }),
+        more_licenses: vec![],
     });
     s
 }
