@@ -97,8 +97,11 @@ Otherwise a message could end itself and add another one under a different role,
   uses, so an error in the tokenizer would not be detected.
 - One pinned llama.cpp revision, because the hook reads a private type. One slot, text only, no
   speculative decoding, no GPU.
-- One chat format, Llama 3, with nothing but its frame. Templates that trim messages or add a date
-  or a default system message give a `mismatch`.
+- One chat format, Llama 3, with nothing but its frame. **The official Llama 3.1, 3.2, and 3.3
+  templates add a system message with a knowledge cutoff and today's date, so with them even an
+  ordinary conversation is a `mismatch`.** So are templates that change a message, such as by
+  trimming it. Models without the Llama 3 control tokens are refused.
+- Tried with random weights only, not yet with a trained model.
 - The last message must not come from the assistant, because `llama-server` continues such a message
   instead of answering it.
 - The model's vocabulary must have the format's control tokens, marked as such.
