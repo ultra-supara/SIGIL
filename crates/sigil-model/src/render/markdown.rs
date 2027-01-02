@@ -89,6 +89,12 @@ fn run(out: &mut String, s: &Session) {
             s.observation.finished_at.as_str()
         )),
     ]);
+    if s.observation.ipv6_absent {
+        rows.push(vec![
+            esc("IPv6"),
+            esc("absent from this kernel: net/tcp6 and sys/net/ipv6 do not exist, so exposure.binds rests on net/tcp alone"),
+        ]);
+    }
     rows.push(vec![
         esc("Policy time"),
         esc(s.outcome.policy_time.as_str()),

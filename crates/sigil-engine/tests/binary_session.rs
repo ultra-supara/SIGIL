@@ -31,6 +31,7 @@ fn observation() -> ObservationMeta {
         kernel: "6.8.0".to_string(),
         net_ns: None,
         mnt_ns: None,
+        ipv6_absent: false,
     }
 }
 
