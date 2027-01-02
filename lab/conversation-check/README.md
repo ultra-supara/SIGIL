@@ -20,10 +20,11 @@ Linux only, on the CPU. It needs `git`, `cmake`, `g++`, and Python 3.11 or later
 ```
 
 The first run fetches a pinned llama.cpp revision and builds it, which takes several minutes. The
-cases then take about half a minute. The exit status is 1 if a result is not the expected one.
+cases then take about a minute. The exit status is 1 if a result is not the expected one.
 
-The cases use small generated models with random weights. **Their chat templates are made for this
-test and do not describe defects in real models.**
+The cases use small generated models with random weights. Three cases use the official Llama 3.1,
+3.2, and 3.3 templates unchanged. **The other chat templates are made or altered for this test and do
+not describe defects in real models.**
 
 Two cases are expected to be `unknown`: one restores a saved state, whose origin the recording does
 not show, and one has the end of its recording cut off.
@@ -44,6 +45,8 @@ python3 record.py work/llama.cpp work/hook.so work/swap.gguf turn.jsonl conversa
 python3 check.py turn.jsonl conversation.json --turn turn-1 --model work/swap.gguf
 ```
 
+For a model with the official Llama 3.1, 3.2, or 3.3 template, add `--format llama3.1`.
+
 `check.py` prints JSON and exits with 0 for `match`, 1 for `mismatch`, 3 for `unknown`, and 2 when
 an input file cannot be used. Flags for `llama-server` go after `--` at the end of the `record.py`
 command.
@@ -62,8 +65,13 @@ into text. It stays in the local file you name, readable by its owner only.
 | `tokenize.cpp` | llama.cpp's tokenizer as a small program, so that checking needs no server |
 | `demo.py`, `make_model.py` | The known cases and their models |
 
-The expected input comes from a format definition in `check.py` (`llama3`), never from the model's
-own chat template.
+The expected input comes from a format definition in `check.py`, never from the model's own chat
+template. You choose it with `--format`:
+
+| Format | Frame |
+|---|---|
+| `llama3` (default) | A header and an end token around each message |
+| `llama3.1` | The same, after a system message that always starts with `Cutting Knowledge Date: December 2023` and `Today Date:` with the day of the turn. Any other text there is a `mismatch` |
 
 ### Recording format `sigil-lab-recording/1`
 
@@ -73,7 +81,7 @@ JSON Lines, in the order things happened. `n` counts the hook's events, so a mis
 |---|---|---|
 | `recording` | `record.py` | `format`, the llama.cpp revision, the model file's SHA-256, and `chat_input_special` |
 | `hook_start`, `hook_end` | hook | The hook was loaded; the server ended normally |
-| `turn_start`, `turn_end` | `record.py` | The turn's `id`, and at the end the server's `prompt_tokens` |
+| `turn_start`, `turn_end` | `record.py` | The turn's `id`, the local `date`, and at the end the server's `prompt_tokens` |
 | `process` | hook | `mem` (which context), `type`, the return value `ret`, and `tokens`: `[token ID, position, [sequence IDs], output requested]` |
 | `remove` | hook | Positions `p0` to `p1` were removed (`-1`: no limit) |
 | `forget` | hook | The memory was changed by `op` in a way that is not recorded, such as restoring a state |
@@ -97,10 +105,9 @@ Otherwise a message could end itself and add another one under a different role,
   uses, so an error in the tokenizer would not be detected.
 - One pinned llama.cpp revision, because the hook reads a private type. One slot, text only, no
   speculative decoding, no GPU.
-- One chat format, Llama 3, with nothing but its frame. **The official Llama 3.1, 3.2, and 3.3
-  templates add a system message with a knowledge cutoff and today's date, so with them even an
-  ordinary conversation is a `mismatch`.** So are templates that change a message, such as by
-  trimming it. Models without the Llama 3 control tokens are refused.
+- Llama 3 formats only, without tools. Models without the Llama 3 control tokens are refused.
+- Text must be equal. The official Llama 3.1 to 3.3 templates trim messages, so one that starts or
+  ends with white space is a `mismatch`.
 - Tried with random weights only, not yet with a trained model.
 - The last message must not come from the assistant, because `llama-server` continues such a message
   instead of answering it.

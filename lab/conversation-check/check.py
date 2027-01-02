@@ -1,10 +1,12 @@
 """Check one recorded turn against a conversation record.
 
-Usage: check.py RECORDING CONVERSATION --turn ID --model MODEL [--tokenizer PATH] [--control-tokens text|parsed]
+Usage: check.py RECORDING CONVERSATION --turn ID --model MODEL [--format llama3|llama3.1]
+                [--tokenizer PATH] [--control-tokens text|parsed]
 
 Prints a JSON object. Exit status: 0 match, 1 mismatch, 3 unknown, 2 unusable input.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import subprocess
@@ -40,20 +42,40 @@ class Piece:
     message: str | None
 
 
-def llama3(messages):
-    """The reviewed format definition: the Llama 3 chat frame around each message's text."""
+def _header(role, name, text="\n\n"):
+    return [Piece("<|start_header_id|>", True, name), Piece(role, False, name), Piece("<|end_header_id|>", True, name),
+            Piece(text, False, name)]
+
+
+def llama3(messages, date):
+    """The Llama 3 chat frame around each message's text."""
     pieces = [Piece("<|begin_of_text|>", True, None)]
-    for name, role, text in [*((m["id"], m["role"], m["text"]) for m in messages), (None, "assistant", "")]:
-        pieces += [Piece("<|start_header_id|>", True, name), Piece(role, False, name),
-                   Piece("<|end_header_id|>", True, name), Piece("\n\n", False, name)]
-        if name is not None:
-            pieces += [Piece(text, False, name), Piece("<|eot_id|>", True, name)]
-    return pieces
+    for m in messages:
+        pieces += [*_header(m["role"], m["id"]), Piece(m["text"], False, m["id"]), Piece("<|eot_id|>", True, m["id"])]
+    return [*pieces, *_header("assistant", None)]
 
 
-def expected_tokens(messages, tokenize, control_tokens="text", chat_input_special=True):
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def llama31(messages, date):
+    """Llama 3.1 to 3.3, without tools: a system message always comes first, and starts with two dates."""
+    day = datetime.date.fromisoformat(date)
+    dates = ("\n\nCutting Knowledge Date: December 2023\n"
+             f"Today Date: {day.day:02} {MONTHS[day.month - 1]} {day.year}\n\n")
+    name, text = None, ""
+    if messages and messages[0]["role"] == "system":
+        name, text, messages = messages[0]["id"], messages[0]["text"], messages[1:]
+    begin, *rest = llama3(messages, date)
+    return [begin, *_header("system", name, dates), Piece(text, False, name), Piece("<|eot_id|>", True, name), *rest]
+
+
+# The reviewed format definitions. None of them comes from a model's own chat template.
+FORMATS = {"llama3": llama3, "llama3.1": llama31}
+
+
+def expected_tokens(pieces, tokenize, control_tokens, chat_input_special):
     """Return a (token ID, message ID) pair for each position."""
-    pieces = llama3(messages)
     if chat_input_special:
         # llama-server then tokenizes the rendered prompt as one string, so a token can span the
         # frame's newlines and the start of the message.
@@ -82,7 +104,7 @@ def _check_vocabulary(pieces, ids, control_tokens):
         raise InputError("the tokenizer reads control tokens inside plain text with this vocabulary")
 
 
-def compare(recorded, turn_id, messages, tokenize, control_tokens="text"):
+def compare(recorded, turn_id, messages, tokenize, control_tokens="text", chat_format="llama3"):
     if recorded.problem:
         return Result("unknown", f"incomplete recording: {recorded.problem}")
     turn = recorded.turns.get(turn_id)
@@ -90,8 +112,13 @@ def compare(recorded, turn_id, messages, tokenize, control_tokens="text"):
         return Result("unknown", "the turn was not recorded")
     if turn.problem:
         return Result("unknown", f"incomplete recording: {turn.problem}")
-    want = expected_tokens(messages, tokenize, control_tokens, recorded.header["chat_input_special"])
-    got = turn.tokens
+    # A turn that ran over midnight has two dates, and its frame may hold either.
+    results = [_compare(expected_tokens(FORMATS[chat_format](messages, date), tokenize, control_tokens,
+                                        recorded.header["chat_input_special"]), turn.tokens) for date in turn.dates]
+    return next((result for result in results if result.result != "mismatch"), results[0])
+
+
+def _compare(want, got):
     for pos in range(max(len(want), len(got))):
         token, message = want[pos] if pos < len(want) else (None, None)
         received = got[pos] if pos < len(got) else None
@@ -152,6 +179,8 @@ def main():
     parser.add_argument("conversation")
     parser.add_argument("--turn", required=True)
     parser.add_argument("--model", required=True, help="the GGUF file that was recorded, for its vocabulary")
+    parser.add_argument("--format", choices=FORMATS, default="llama3",
+                        help="the chat format to expect; llama3.1 also covers 3.2 and 3.3 (default: llama3)")
     parser.add_argument("--tokenizer", default=str(Path(__file__).parent / "work" / "tokenize"))
     parser.add_argument("--control-tokens", choices=("text", "parsed"), default="text",
                         help="how to read control tokens inside a message (default: as plain text)")
@@ -163,7 +192,7 @@ def main():
             if hashlib.file_digest(file, "sha256").hexdigest() != recorded.header["model_sha256"]:
                 raise InputError(f"{args.model} is not the model that was recorded")
         result = compare(recorded, args.turn, conversation["messages"], Tokenizer(args.tokenizer, args.model),
-                         args.control_tokens)
+                         args.control_tokens, args.format)
     except (InputError, recording.RecordingError, OSError) as error:
         print(f"check.py: {error}", file=sys.stderr)
         return 2

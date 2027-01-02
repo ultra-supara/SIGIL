@@ -6,6 +6,7 @@ Each conversation file is sent as one turn, named by the conversation's id. The 
 the conversations, so it is created readable by its owner only, and never overwrites a file.
 """
 import contextlib
+import datetime
 import hashlib
 import json
 import os
@@ -34,11 +35,12 @@ class Server:
         body = {"messages": messages, "max_tokens": 1, "temperature": 0, **options}
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}/v1/chat/completions",
                                          json.dumps(body).encode(), {"Content-Type": "application/json"})
-        append(self._path, {"e": "turn_start", "id": name})
+        append(self._path, {"e": "turn_start", "id": name, "date": str(datetime.date.today())})
         # If the request fails, the turn has no end mark, and is reported as incomplete.
         with urllib.request.urlopen(request, timeout=120) as response:
             reply = json.load(response)
-        append(self._path, {"e": "turn_end", "id": name, "prompt_tokens": reply["usage"]["prompt_tokens"]})
+        append(self._path, {"e": "turn_end", "id": name, "date": str(datetime.date.today()),
+                            "prompt_tokens": reply["usage"]["prompt_tokens"]})
         return reply
 
 

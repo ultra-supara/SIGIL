@@ -22,6 +22,7 @@ class RecordingError(Exception):
 @dataclass
 class Turn:
     id: str
+    dates: list  # the server's local date when the turn started and, if it changed, when it ended
     tokens: list = field(default_factory=list)  # one token ID per position, None when unknown
     processed: int = 0  # how many of them this turn processed; the rest was reused
     problem: str | None = None
@@ -77,12 +78,14 @@ def _turns(events):
     for event in events:
         kind = event["e"]
         if kind == "turn_start":
-            turn, calls, done = Turn(event["id"], problem="the turn has no end"), [], False
+            turn, calls, done = Turn(event["id"], [event["date"]], problem="the turn has no end"), [], False
             if turn.id in turns:
                 repeated.add(turn.id)
             turns[turn.id] = turn
         elif kind == "turn_end":
             if turn and turn.id == event["id"]:
+                if event["date"] not in turn.dates:
+                    turn.dates.append(event["date"])
                 turn.problem = _problem(turn, calls, done, event["prompt_tokens"])
             turn = None
         elif "mem" in event:

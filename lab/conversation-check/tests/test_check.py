@@ -34,8 +34,8 @@ def received(messages, special=True):
     return tokenize([(prompt + frame("assistant", ""), special)])[0]
 
 
-def recorded(tokens, problem=None, turn_problem=None, chat_input_special=True):
-    turn = recording.Turn("t", tokens, len(tokens), turn_problem)
+def recorded(tokens, problem=None, turn_problem=None, chat_input_special=True, dates=("2027-01-02",)):
+    turn = recording.Turn("t", list(dates), tokens, len(tokens), turn_problem)
     return recording.Recording({"chat_input_special": chat_input_special}, {"t": turn}, problem)
 
 
@@ -101,6 +101,47 @@ class Compare(unittest.TestCase):
         tokens = sum(tokenize(parts), [])
         result = check.compare(recorded(tokens, chat_input_special=False), "t", talk, tokenize)
         self.assertEqual(result.result, "match")
+
+
+class Llama31(unittest.TestCase):
+    """The frame of the official Llama 3.1 to 3.3 templates starts with a dated system message."""
+    def check(self, system, sent=TALK, expected=TALK, **options):
+        tokens = received([message("", "system", system), *sent])
+        return check.compare(recorded(tokens, **options), "t", expected, tokenize, chat_format="llama3.1")
+
+    def preamble(self, date="02 Jan 2027", more=""):
+        return f"Cutting Knowledge Date: December 2023\nToday Date: {date}\n\n{more}"
+
+    def test_ordinary_conversation(self):
+        self.assertEqual(self.check(self.preamble()).result, "match")
+
+    def test_system_message_of_the_conversation(self):
+        talk = [message("s", "system", "Be brief."), *TALK]
+        self.assertEqual(self.check(self.preamble(more="Be brief."), expected=talk).result, "match")
+        result = self.check(self.preamble(more="Be rude."), expected=talk)
+        self.assertEqual((result.result, result.message), ("mismatch", "s"))
+
+    def test_anything_else_in_the_frame(self):
+        plain = self.preamble()
+        for system in (self.preamble(more="Be rude."), "Be rude.\n" + plain, plain.replace("2023", "2024"),
+                       plain.replace("\n\n", " Be rude.\n\n"), self.preamble("03 Jan 2027"), ""):
+            with self.subTest(system=system):
+                result = self.check(system)
+                self.assertEqual((result.result, result.message), ("mismatch", None))
+
+    def test_changed_message_after_the_frame(self):
+        result = self.check(self.preamble(), [*TALK[:2], message("", "user", "case A")])
+        self.assertEqual((result.result, result.message), ("mismatch", "m3"))
+
+    def test_turn_over_midnight(self):
+        dates = ("2027-01-01", "2027-01-02")
+        for day in ("01 Jan 2027", "02 Jan 2027"):
+            self.assertEqual(self.check(self.preamble(day), dates=dates).result, "match")
+        self.assertEqual(self.check(self.preamble("03 Jan 2027"), dates=dates).result, "mismatch")
+
+    def test_formats_are_not_interchangeable(self):
+        self.assertEqual(check.compare(recorded(received(TALK)), "t", TALK, tokenize, chat_format="llama3.1").result,
+                         "mismatch")
 
 
 class ControlTokens(unittest.TestCase):

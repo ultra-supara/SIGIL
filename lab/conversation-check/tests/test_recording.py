@@ -20,8 +20,9 @@ def remove(p0, p1=-1, ok=True, seq=0):
     return {"e": "remove", "mem": 0, "seq": seq, "p0": p0, "p1": p1, "ok": ok}
 
 
-def turn(name, *events, prompt_tokens=None):
-    return [{"e": "turn_start", "id": name}, *events, {"e": "turn_end", "id": name, "prompt_tokens": prompt_tokens}]
+def turn(name, *events, prompt_tokens=None, dates=("2027-01-02", "2027-01-02")):
+    return [{"e": "turn_start", "id": name, "date": dates[0]}, *events,
+            {"e": "turn_end", "id": name, "date": dates[1], "prompt_tokens": prompt_tokens}]
 
 
 def text(*events, end=True):
@@ -59,6 +60,11 @@ class Rebuild(unittest.TestCase):
     def test_generated_tokens_are_not_input(self):
         got = self.turn(*turn("b", process([5, 6]), process([9], first=2), prompt_tokens=2))
         self.assertEqual(got.tokens, [5, 6])
+
+    def test_dates(self):
+        self.assertEqual(self.turn(*turn("b", process([5]))).dates, ["2027-01-02"])
+        midnight = self.turn(*turn("b", process([5]), dates=("2026-12-31", "2027-01-01")))
+        self.assertEqual(midnight.dates, ["2026-12-31", "2027-01-01"])
 
     def test_reused_prefix(self):
         got = self.turn(*turn("a", process([5, 6, 7])), *turn("b", remove(2), process([8, 9], first=2)))
@@ -133,7 +139,7 @@ class Incomplete(unittest.TestCase):
                     self.assertIsNotNone(load("".join(lines[:i] + lines[i + 1:])).problem)
 
     def test_turn_without_end(self):
-        loaded = load(text({"e": "turn_start", "id": "a"}, process([5]), *turn("b", remove(0), process([6]))))
+        loaded = load(text({"e": "turn_start", "id": "a", "date": "2027-01-02"}, process([5]), *turn("b", remove(0), process([6]))))
         self.assertIsNotNone(loaded.turns["a"].problem)
         self.assertIsNone(loaded.turns["b"].problem)
 
