@@ -841,6 +841,7 @@ fn rules_lists_the_catalog() {
         "model.not_found",
         "exposure.bind_public",
         "exposure.bind_lan",
+        "artifacts.file_replaced",
     ] {
         assert!(r.stdout.contains(id), "{id}:\n{}", r.stdout);
     }

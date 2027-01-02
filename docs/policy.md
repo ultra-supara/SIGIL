@@ -208,10 +208,12 @@ close the default check. The same capability policy judges the recorded installa
 | `model.not_found` | Integrity | WARN |
 | `exposure.bind_public` | Exposure | WARN |
 | `exposure.bind_lan` | Exposure | WARN |
+| `artifacts.file_replaced` | Integrity | WARN |
 
 When each `model.*` rule applies, and which coverage it affects: [`docs/model-store.md`](model-store.md).
-For the `exposure.*` rules: [`docs/exposure.md`](exposure.md). For the `artifacts.*` checks, which
-have no rules: [`docs/runtime-artifacts.md`](runtime-artifacts.md).
+For the `exposure.*` rules: [`docs/exposure.md`](exposure.md). For
+`artifacts.file_replaced` and the `artifacts.*` checks:
+[`docs/runtime-artifacts.md`](runtime-artifacts.md).
 
 **Assumptions** a finding condition may rest on, only if accepted:
 

@@ -18,7 +18,8 @@ pub struct RuleInfo {
     pub remediation: &'static str,
 }
 
-/// The rules of the model store and exposure (the migration table, plan §6.3).
+/// The rules of the model store and exposure (the migration table, plan §6.3), and of the
+/// installation.
 pub const RULES: &[RuleInfo] = &[
     RuleInfo {
         id: "model.blob_missing",
@@ -82,6 +83,13 @@ pub const RULES: &[RuleInfo] = &[
         default: Severity::Warn,
         summary: "The runtime listens on a private or link-local address",
         remediation: "Bind the runtime to loopback unless other hosts need it. If they do, limit access with a firewall or an authenticating reverse proxy.",
+    },
+    RuleInfo {
+        id: "artifacts.file_replaced",
+        kind: FindingKind::Integrity,
+        default: Severity::Warn,
+        summary: "A file of the installed Ollama release was replaced by another one",
+        remediation: "Find out who replaced the file and why: a local build or a vendor patch is legitimate. If nobody did so on purpose, treat the installation as tampered with and install the release again from its official archive.",
     },
 ];
 

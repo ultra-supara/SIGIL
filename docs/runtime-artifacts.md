@@ -352,6 +352,31 @@ open claim reads `not established (see Coverage); consistent with v0.30.5, v0.30
 self-reported commit (open: …)`, followed by `Self-reported commits:`: each field and value, with
 the install paths of the content that reports it, in path order.
 
+## Replaced files
+
+`artifacts.file_replaced` (Integrity, WARN) is a finding for each file that replaces one of the
+installed release:
+
+```
+lib/ollama/libggml-cpu-x64.so is not the file of Ollama v0.30.7: expected SHA-256 cbdfe9bd…, observed SHA-256 d63da7a6…
+```
+
+- **The installed release** is the one whose `bin/ollama` the install has. Every release of the set
+  has its own. The number of matching files does not identify a release, because consecutive
+  releases share most of their files: an unmodified v0.30.8, which is not in the set, matches
+  v0.30.7 in 32 of 34 files.
+- **A replaced file** is a placement at the path of one of that release's files, with another
+  SHA-256 or of another kind (a symlink, a directory, or a special file). A file of another release
+  counts too, so a mixed install has these findings.
+- **No finding** for a file that is absent, was not read, or changed during its read. Those stay
+  gaps of `artifacts.release` or `artifacts.discovery`.
+- **What it does not see.** These leave `artifacts.release` open, with no finding:
+  - a replaced `bin/ollama`, which cannot be told from a release that is not in the set;
+  - any replaced file of a release that is not in the set;
+  - a symlink of the release that leads elsewhere, and a file that the release does not have.
+- It does not say whether the replacement is malicious. A local build and a vendor patch are
+  legitimate; a policy can set the rule to `ignore` with a reason.
+
 ## Coverage
 
 `artifacts.discovery`, `artifacts.release`, `artifacts.container`, and `artifacts.identity` (see

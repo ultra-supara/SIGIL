@@ -7,26 +7,31 @@
 //! - `artifacts.release` is Complete only when no candidate has an absent member (completeness).
 //! - Without a claim, the install's self-reported commits may give an **open** one (PR-4c-2c):
 //!   the releases whose own files report the same. It never closes `artifacts.release`.
+//! - A file that replaces one of an identified release is a finding, `artifacts.file_replaced`
+//!   ([`replaced`]).
 
 use std::collections::BTreeSet;
 
 use sigil_model::{
     is_commit, CheckId, ComponentClaim, ComponentKey, Coverage, CoverageState, EntryKind,
-    FileInstance, IdentityAssertion, InstanceContent, MemberKind, MemberResult, ReferenceMatch,
-    ReleaseBasis, ReleaseClaim, ReportedCommit, Sha256Hex, Stability, UntrustedText,
-    ARTIFACTS_RELEASE,
+    EvidenceRef, FileInstance, Finding, IdentityAssertion, InstanceContent, MemberKind,
+    MemberResult, Ref, ReferenceMatch, ReleaseBasis, ReleaseClaim, ReportedCommit, Sha256Hex,
+    Stability, UntrustedText, ARTIFACTS_RELEASE,
 };
 
+use super::observed_finding;
 use crate::analyze::components::{components, Role};
-use crate::collect::install::InstallFacts;
+use crate::collect::install::{InstallFacts, BIN};
 use crate::reference::{RefMember, RefSet};
 
-/// The rows, the claim (if any), and the coverage of `artifacts.release`.
+/// The rows, the claim (if any), the coverage of `artifacts.release`, and a finding for each
+/// replaced file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseResult {
     pub rows: Vec<ReferenceMatch>,
     pub claim: Option<ReleaseClaim>,
     pub coverage: Coverage,
+    pub findings: Vec<Finding>,
 }
 
 /// A placement's path under the install root, if it is text.
@@ -95,6 +100,7 @@ pub fn analyze(facts: &InstallFacts, set: &RefSet) -> Result<ReleaseResult, Stri
         }
     };
     Ok(ReleaseResult {
+        findings: replaced(facts, set, &rows),
         rows,
         claim,
         coverage: Coverage {
@@ -104,6 +110,79 @@ pub fn analyze(facts: &InstallFacts, set: &RefSet) -> Result<ReleaseResult, Stri
             budget: None,
         },
     })
+}
+
+/// One `artifacts.file_replaced` finding for each placement at the path of a file of the installed
+/// release that is not that file: other content, or another kind of entry.
+///
+/// The installed release is the one whose `bin/ollama` the install has. How many files match
+/// cannot tell: v0.30.6 and v0.30.7 differ in `bin/ollama` alone, so an unmodified release that is
+/// not in `set` can match a listed one in every other file. No two releases of the official set
+/// share `bin/ollama` (`tests/refset.rs`).
+///
+/// A file that is absent, or that was not compared, is not a replaced one. Each finding stands on
+/// what was read, so it does not need a complete discovery.
+fn replaced(facts: &InstallFacts, set: &RefSet, rows: &[ReferenceMatch]) -> Vec<Finding> {
+    let Some(identified) = rows.iter().find(|r| r.member == BIN && r.result.matches()) else {
+        return vec![];
+    };
+    let Some(release) = set.releases.iter().find(|r| r.tag == identified.release) else {
+        return vec![];
+    };
+    let placed = |row: &ReferenceMatch| {
+        let id = row.instance.as_ref()?;
+        facts.instances.iter().find(|i| i.id == *id)
+    };
+    rows.iter()
+        .filter(|r| r.release == release.tag)
+        .filter_map(|row| {
+            let Some(RefMember::File { sha256, .. }) = release.members.get(&row.member) else {
+                return None;
+            };
+            let observed = match &row.result {
+                MemberResult::File { observed, .. } if observed != sha256 => {
+                    format!("SHA-256 {observed}")
+                }
+                MemberResult::KindDiffers { observed, .. } => match observed {
+                    EntryKind::Symlink => "a symlink instead of a file".to_string(),
+                    EntryKind::Directory => "a directory instead of a file".to_string(),
+                    _ => "a special file instead of a file".to_string(),
+                },
+                _ => return None,
+            };
+            let instance = placed(row)?;
+            let evidence: Vec<EvidenceRef> = [instance, placed(identified)?]
+                .into_iter()
+                .flat_map(evidence_of)
+                .collect();
+            let mut finding = observed_finding(
+                "artifacts.file_replaced",
+                Ref::Instance(instance.id.clone()),
+                "",
+                "differs_from_identified_release",
+                evidence.clone(),
+                evidence,
+            )?;
+            finding.summary = format!(
+                "{} is not the file of Ollama {}: expected SHA-256 {sha256}, observed {observed}",
+                row.member, release.tag
+            );
+            Some(finding)
+        })
+        .collect()
+}
+
+/// A placement, and its content if it was read.
+fn evidence_of(i: &FileInstance) -> Vec<EvidenceRef> {
+    let mut out = vec![EvidenceRef::Instance {
+        instance: i.id.clone(),
+    }];
+    if let InstanceContent::Read { artifact } = &i.content {
+        out.push(EvidenceRef::Artifact {
+            artifact: artifact.clone(),
+        });
+    }
+    out
 }
 
 /// The candidates and the claim by reference matches (PR-4c-2c: also what the verifier

@@ -28,6 +28,21 @@ fn the_official_set_has_three_releases_of_34_files_17_symlinks_3_directories() {
     }
 }
 
+/// `artifacts.file_replaced` takes the release whose `bin/ollama` an install has as the one
+/// installed, so no two releases may share it.
+#[test]
+fn bin_ollama_identifies_one_release() {
+    let releases = &official().unwrap().releases;
+    let distinct: std::collections::BTreeSet<&str> = releases
+        .iter()
+        .map(|r| match &r.members["bin/ollama"] {
+            RefMember::File { sha256, .. } => sha256.as_str(),
+            other => panic!("{}: {other:?}", r.tag),
+        })
+        .collect();
+    assert_eq!(distinct.len(), releases.len());
+}
+
 #[test]
 fn the_set_sha256_is_pinned() {
     // Any change to an embedded file changes this value; update it only with the files.

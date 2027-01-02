@@ -320,6 +320,7 @@ fn assemble(
         scans = facts.scans;
         code_outcomes = facts.code;
         reference_matches = result.rows;
+        findings.extend(result.findings);
         closed = result.claim;
     } else {
         // A policy that requires the install's checks without one: skipped, so incomplete.
