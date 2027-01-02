@@ -1,0 +1,35 @@
+name: Lab
+
+# lab/ holds experimental tools that run a runtime (docs/adr/ADR-019-active-lab.md). This job runs
+# the unit tests, then builds the pinned llama.cpp and runs the known cases from a clean checkout.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lab/**'
+      - '.github/workflows/lab.yml'
+  pull_request:
+    paths:
+      - 'lab/**'
+      - '.github/workflows/lab.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  conversation-check:
+    name: Conversation check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: python3 -m unittest discover -s lab/conversation-check/tests
+      - name: Known cases
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install --quiet numpy==2.3.5 pyyaml==6.0.3
+          ./lab/conversation-check/run.sh
