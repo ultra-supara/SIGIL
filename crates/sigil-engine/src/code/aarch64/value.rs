@@ -9,7 +9,7 @@ use super::decode::{
 };
 use super::Cfg;
 use crate::code::reader::{read_slice, Reader, SliceWindow};
-use crate::code::{Run, Work, STRING_BYTES, VALUE_PASSES};
+use crate::code::{pass_limit, Run, Work, STRING_BYTES};
 use sigil_model::code_abi::{CodeAbi, SignatureDb};
 use sigil_model::{
     ArgValue, ArgumentLayout, CallId, MachOLibrary, Reg, UntrustedText, ValueUnknown,
@@ -728,7 +728,7 @@ fn propagate_unapplied(
     let mut passes: BTreeMap<u64, u32> = BTreeMap::new();
     while let Some(at) = pending.pop_first() {
         let count = passes.entry(at).or_default();
-        if *count == VALUE_PASSES {
+        if *count == pass_limit(predecessors.get(&at).map_or(0, Vec::len)) {
             return Err(Failure::Unsettled);
         }
         *count += 1;

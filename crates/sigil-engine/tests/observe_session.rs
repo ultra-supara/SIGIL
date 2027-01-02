@@ -29,6 +29,7 @@ fn observation() -> ObservationMeta {
         kernel: "6.8.0".to_string(),
         net_ns: None,
         mnt_ns: None,
+        ipv6_absent: false,
     }
 }
 
@@ -477,4 +478,31 @@ fn an_unavailable_boot_id_leaves_a_visible_runtime_incomplete() {
             "{boot_id:?}"
         );
     }
+}
+
+/// #177: a kernel without IPv6 has one table to read, and the session says why one was enough.
+#[test]
+fn a_host_without_ipv6_closes_the_binds_check_from_the_ipv4_table() {
+    let store = TempDir::new().unwrap();
+    good_store(store.path());
+    let mut fake = FakeProc::new();
+    fake.process(&serve(&[7001]));
+    fake.listen("127.0.0.1", 11434, 7001);
+    fake.remove_ipv6();
+    let s = session(store.path(), &fake);
+    assert!(s.observation.ipv6_absent);
+    assert_eq!(s.outcome.verdict, Verdict::Pass);
+    assert_eq!(s.outcome.completeness, Completeness::Complete);
+    let report = sigil_model::render::markdown::render_session(&s);
+    assert!(
+        report.contains("| IPv6 | absent from this kernel"),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_host_with_ipv6_does_not_say_it_is_absent() {
+    let (s, _, _) = outcome_with_runtime_on("127.0.0.1");
+    assert!(!s.observation.ipv6_absent);
+    assert!(!serde_json::to_string(&s).unwrap().contains("ipv6_absent"));
 }

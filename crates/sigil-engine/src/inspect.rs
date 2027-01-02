@@ -177,6 +177,7 @@ pub fn observe_session(
     );
     observation.net_ns = proc.own_net_ns;
     observation.mnt_ns = proc.own_mnt_ns;
+    observation.ipv6_absent = proc.ipv6_absent;
     let observed = Some((proc, req.proc_budgets, req.observe_env));
     assemble(
         &req.store,

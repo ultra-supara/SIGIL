@@ -4,28 +4,30 @@ use sigil_engine::analyze::components::{components, Role};
 use sigil_engine::reference::{official, parse_set, RefCommit, RefMember};
 
 #[test]
-fn the_official_set_has_three_releases_of_34_files_17_symlinks_3_directories() {
+fn the_official_set_lists_every_member_of_its_releases() {
     let set = official().unwrap();
     assert_eq!(set.id.as_str(), "ollama-official");
-    let tags: Vec<&str> = set.releases.iter().map(|r| r.tag.as_str()).collect();
-    assert_eq!(tags, ["v0.30.5", "v0.30.6", "v0.30.7"]);
-    for r in &set.releases {
-        let count = |f: fn(&RefMember) -> bool| r.members.values().filter(|m| f(m)).count();
-        assert_eq!(
-            count(|m| matches!(m, RefMember::File { .. })),
-            34,
-            "{}",
-            r.tag
-        );
-        assert_eq!(
-            count(|m| matches!(m, RefMember::Symlink { .. })),
-            17,
-            "{}",
-            r.tag
-        );
-        assert_eq!(count(|m| matches!(m, RefMember::Directory)), 3, "{}", r.tag);
-        assert!(r.members.contains_key("bin/ollama"));
-    }
+    let counts: Vec<(&str, [usize; 3])> = set
+        .releases
+        .iter()
+        .map(|r| {
+            assert!(r.members.contains_key("bin/ollama"), "{}", r.tag);
+            let count = |f: fn(&RefMember) -> bool| r.members.values().filter(|m| f(m)).count();
+            let files = count(|m| matches!(m, RefMember::File { .. }));
+            let symlinks = count(|m| matches!(m, RefMember::Symlink { .. }));
+            let directories = count(|m| matches!(m, RefMember::Directory));
+            (r.tag.as_str(), [files, symlinks, directories])
+        })
+        .collect();
+    assert_eq!(
+        counts,
+        [
+            ("v0.30.5", [34, 17, 3]),
+            ("v0.30.6", [34, 17, 3]),
+            ("v0.30.7", [34, 17, 3]),
+            ("v0.40.26", [49, 28, 3]),
+        ]
+    );
 }
 
 #[test]
@@ -34,14 +36,14 @@ fn the_set_sha256_is_pinned() {
     assert_eq!(official().unwrap().sha256.as_str(), PINNED);
 }
 
-const PINNED: &str = "f8c41578a78b985bb5f4006578fd9011478783f8ed993e025ce3a32d7c80589d";
+const PINNED: &str = "a547e13c4b722261a692e32b0b8753a825ca73b682689926b0168b57adcf8b86";
 
 #[test]
 fn the_knowledge_entry_names_the_set() {
     let set = official().unwrap();
     let k = set.knowledge();
     assert_eq!(k.id, "ollama-official");
-    assert_eq!(k.version, "2026-10-24");
+    assert_eq!(k.version, "2027-01-02");
     assert_eq!(k.sha256, set.sha256);
 }
 
@@ -60,22 +62,28 @@ fn malformed_manifests_are_rejected() {
 }
 
 #[test]
-fn every_release_reports_llama_commit_and_ggml_commit() {
-    let commit = |field: &str, member: &str| RefCommit {
+fn each_release_reports_its_commits() {
+    let commit = |field: &str, member: &str, value: &str| RefCommit {
         field: field.to_string(),
         member: member.to_string(),
-        value: "6f3a9f3de".to_string(),
+        value: value.to_string(),
     };
+    let common = "lib/ollama/libllama-common.so.0.0.1";
+    let base = "lib/ollama/libggml-base.so.0.13.1";
     for r in &official().unwrap().releases {
-        assert_eq!(
-            r.commits,
-            [
-                commit("LLAMA_COMMIT", "lib/ollama/libllama-common.so.0.0.1"),
-                commit("ggml_commit", "lib/ollama/libggml-base.so.0.13.1"),
+        let expected = match r.tag.as_str() {
+            // Its `ggml_commit` is "868803eb5-dirty", which is not a commit.
+            "v0.40.26" => vec![commit(
+                "LLAMA_COMMIT",
+                "lib/ollama/libllama-common.so.1.2.0",
+                "868803eb5",
+            )],
+            _ => vec![
+                commit("LLAMA_COMMIT", common, "6f3a9f3de"),
+                commit("ggml_commit", base, "6f3a9f3de"),
             ],
-            "{}",
-            r.tag
-        );
+        };
+        assert_eq!(r.commits, expected, "{}", r.tag);
     }
 }
 

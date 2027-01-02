@@ -156,6 +156,7 @@ const OPTIONAL_ON_READ: &[(&str, &str)] = &[
     ("ProcessObs", "maps_read"),
     ("ElfFacts", "abi"),
     ("ProcessObs", "mnt_ns"),
+    ("ObservationMeta", "ipv6_absent"),
     ("FileInstance", "path_proof"),
 ];
 

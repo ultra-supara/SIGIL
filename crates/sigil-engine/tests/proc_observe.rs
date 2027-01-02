@@ -1168,3 +1168,122 @@ fn one_inode_mapped_by_two_paths_is_two_mappings() {
     assert_eq!((m[0].dev, m[0].ino), (m[1].dev, m[1].ino));
     assert_ne!(m[0].path_text, m[1].path_text);
 }
+
+/// The gaps of a fixture with one IPv4 listener, after `change`, and whether IPv6 was found absent.
+fn gaps_after(change: impl FnOnce(&std::path::Path)) -> (Vec<String>, bool) {
+    let mut fake = FakeProc::new();
+    fake.listen("127.0.0.1", 11434, 7001);
+    change(fake.path());
+    let f = run(&fake);
+    (f.gaps, f.ipv6_absent)
+}
+
+#[test]
+fn a_kernel_without_ipv6_has_no_tcp6_table_to_miss() {
+    let mut fake = FakeProc::new();
+    fake.process(&serve(4242, &[7001]));
+    fake.listen("0.0.0.0", 11434, 7001);
+    fake.remove_ipv6();
+    let f = run(&fake);
+    assert_eq!(f.gaps, Vec::<String>::new());
+    assert!(f.ipv6_absent);
+    assert_eq!(f.listeners.len(), 1);
+}
+
+/// #177: a missing table alone may be a table not seen. Each sign that IPv6 is absent is needed.
+#[test]
+fn a_missing_tcp6_table_without_the_second_sign_is_a_gap() {
+    use std::fs;
+    type Change = fn(&std::path::Path);
+    let cases: [(Change, &str); 3] = [
+        (|_| {}, "sys/net/ipv6 exists"),
+        // No sysctl tree at all (`/proc/sys` not there): a missing `ipv6` in it says nothing.
+        (
+            |p| fs::remove_dir_all(p.join("sys")).unwrap(),
+            "sys/net/ipv4 cannot be seen either",
+        ),
+        // Not ENOENT: `sys/net/ipv6` was not shown to be missing.
+        (
+            |p| {
+                fs::remove_dir(p.join("sys/net/ipv6")).unwrap();
+                std::os::unix::fs::symlink("ipv6", p.join("sys/net/ipv6")).unwrap();
+            },
+            "sys/net/ipv6 exists",
+        ),
+    ];
+    for (change, why) in cases {
+        let (gaps, absent) = gaps_after(|p| {
+            fs::remove_file(p.join("net/tcp6")).unwrap();
+            change(p);
+        });
+        assert!(!absent, "{why}");
+        assert_eq!(gaps.len(), 1, "{gaps:?}");
+        assert!(
+            gaps[0].starts_with("net/tcp6 cannot be read") && gaps[0].contains(why),
+            "{gaps:?}"
+        );
+    }
+}
+
+/// #177: only a missing `net/tcp6` can mean that there is no IPv6. Any other failure to read it is
+/// a gap, whatever `sys/net/ipv6` says, and so is every failure to read `net/tcp`.
+#[test]
+fn a_tcp_table_that_cannot_be_read_is_a_gap_without_ipv6_too() {
+    use std::fs;
+    let no_sysctl = |p: &std::path::Path| fs::remove_dir(p.join("sys/net/ipv6")).unwrap();
+    // A link is refused (ELOOP), as an entry that is there but cannot be opened.
+    let (gaps, absent) = gaps_after(|p| {
+        no_sysctl(p);
+        fs::remove_file(p.join("net/tcp6")).unwrap();
+        std::os::unix::fs::symlink("tcp", p.join("net/tcp6")).unwrap();
+    });
+    assert!(!absent);
+    assert!(gaps[0].starts_with("net/tcp6 cannot be read"), "{gaps:?}");
+
+    let (gaps, absent) = gaps_after(|p| {
+        no_sysctl(p);
+        fs::write(p.join("net/tcp6"), "garbage\n").unwrap();
+    });
+    assert!(!absent);
+    assert_eq!(gaps, ["net/tcp6: 1 rows could not be read"]);
+
+    let (gaps, _) = gaps_after(|p| {
+        no_sysctl(p);
+        fs::remove_file(p.join("net/tcp6")).unwrap();
+        fs::remove_file(p.join("net/tcp")).unwrap();
+    });
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].starts_with("net/tcp cannot be read"), "{gaps:?}");
+}
+
+#[test]
+fn a_denied_or_oversized_tcp6_table_is_a_gap_without_ipv6_too() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut fake = FakeProc::new();
+    fake.listen("::1", 11434, 7001);
+    std::fs::remove_dir(fake.path().join("sys/net/ipv6")).unwrap();
+    let budgets = ProcBudgets {
+        max_table_bytes: 150,
+        ..ProcBudgets::default()
+    };
+    let f = run_with(&fake, budgets);
+    assert!(!f.ipv6_absent);
+    assert!(
+        f.gaps.contains(&"net/tcp6 is over its budget".to_string()),
+        "{:?}",
+        f.gaps
+    );
+
+    let table = fake.path().join("net/tcp6");
+    std::fs::set_permissions(&table, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&table).is_ok() {
+        return; // root reads it
+    }
+    let f = run(&fake);
+    assert!(!f.ipv6_absent);
+    assert!(
+        f.gaps[0].starts_with("net/tcp6 cannot be read (Permission denied"),
+        "{:?}",
+        f.gaps
+    );
+}

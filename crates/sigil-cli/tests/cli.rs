@@ -2304,9 +2304,10 @@ fn binary_inspect_writes_a_valid_session_and_a_line_per_input() {
         lines[1]
     );
     assert!(!r.stderr.contains("model blob hashing"), "{}", r.stderr);
-    // Deterministic but for the observation.
+    // Deterministic but for the observation and the policy time.
     let mut again = session_of(&binary(&[&so, &o]));
     again.observation = s.observation.clone();
+    again.outcome.policy_time = s.outcome.policy_time.clone();
     assert_eq!(again, s);
 }
 

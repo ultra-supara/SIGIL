@@ -77,7 +77,7 @@ pub(crate) enum Failure {
     ArtifactInstructions,
     TextReloc(u64),
     NotModeled(u64),
-    /// Its register values did not reach a fixpoint within `VALUE_PASSES` per block (spec §4.7;
+    /// Its register values did not reach a fixpoint within `pass_limit` per block (spec §4.7;
     /// `value::solve`).
     Unsettled,
     /// The artifact's value-step limit was reached while its values were solved

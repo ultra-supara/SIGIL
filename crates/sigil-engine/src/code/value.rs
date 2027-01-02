@@ -19,7 +19,7 @@ use sigil_model::ImportVia;
 
 use super::decode::{Block, Cfg, Failure, Insn};
 use super::image::{Callee, Image, Kind, Meaning, Name, Use};
-use super::{Run, VALUE_PASSES};
+use super::{pass_limit, Run};
 
 /// Why a value is unknown (`ValueUnknown`, with an order for sets).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1140,6 +1140,14 @@ impl<'c> Graph<'c> {
             .filter_map(|t| self.starts.binary_search(&t).ok())
     }
 
+    /// Block `b`'s predecessors, by ordinal.
+    fn preds(&self, b: usize) -> &[usize] {
+        match (self.pred_at.get(b), self.pred_at.get(b + 1)) {
+            (Some(lo), Some(hi)) => self.preds.get(*lo..*hi).unwrap_or_default(),
+            _ => &[],
+        }
+    }
+
     /// Chain head `h`'s input: the join of what reaches it so far (with the entry state at the
     /// entry). Each predecessor of a head ends a chain, so its output is kept. Each predecessor
     /// examined is charged [`JOIN_COST`] steps first, whether it has an output yet or not.
@@ -1151,10 +1159,7 @@ impl<'c> Graph<'c> {
         run: &mut Run,
     ) -> Result<Option<State>, Failure> {
         let mut acc = (h == self.entry).then(|| entry.clone());
-        let (Some(lo), Some(hi)) = (self.pred_at.get(h), self.pred_at.get(h + 1)) else {
-            return Ok(None);
-        };
-        for p in self.preds.get(*lo..*hi).into_iter().flatten() {
+        for p in self.preds(h) {
             charge(run, JOIN_COST)?;
             if let Some(o) = out.get(*p).and_then(|o| o.as_deref()) {
                 match acc.as_mut() {
@@ -1167,7 +1172,7 @@ impl<'c> Graph<'c> {
     }
 }
 
-/// Propagates values to a fixpoint (each block at most [`VALUE_PASSES`] times), then keeps what
+/// Propagates values to a fixpoint (each block at most [`pass_limit`] times), then keeps what
 /// each kept instruction needs ([`Kept`]), sorted by address. Every step is charged to `run`
 /// ([`charge`]). The function fails with `Failure::Unsettled` when the values did not settle, and
 /// with `Failure::ArtifactValueSteps` at the value-step limit, which stops the run.
@@ -1182,7 +1187,7 @@ pub(crate) fn solve(cfg: &Cfg, img: &Image, run: &mut Run) -> Result<Values, Fai
         })
         .sum();
     let mut kept = Vec::with_capacity(count);
-    propagate(cfg, img, VALUE_PASSES, run, |at, insn, s| {
+    propagate(cfg, img, pass_limit, run, |at, insn, s| {
         kept.push((at, Kept::of(insn, s)))
     })?;
     // A chain may run backwards (a `jmp` to an earlier block), so the visits are not in order.
@@ -1198,7 +1203,7 @@ pub(crate) fn solve(cfg: &Cfg, img: &Image, run: &mut Run) -> Result<Values, Fai
 pub(crate) const JOIN_COST: u64 = 4;
 
 /// Charges `cost` value steps to the artifact's budget, before the work is done (review of Task
-/// 15: 256 passes over up to 200,000 instructions per function need an aggregate bound, as
+/// 15: hundreds of passes over up to 200,000 instructions per function need an aggregate bound, as
 /// decoding has). A [`Machine::step`] costs [`Machine::cost`], a predecessor examined
 /// [`JOIN_COST`], and each register joined its [`join_cost`]. Past `budgets.value_steps` the run
 /// stops, and the function fails.
@@ -1210,7 +1215,7 @@ fn charge(run: &mut Run, cost: u64) -> Result<(), Failure> {
     }
 }
 
-/// The fixpoint, each chain processed at most `passes` times; then `visit` is called with the
+/// The fixpoint, each chain processed at most `limit` times, given its head's predecessors; then `visit` is called with the
 /// state before each kept instruction ([`kept`]). All the work on values is charged to `run`,
 /// before it is done: each step ([`Machine::cost`]), each predecessor examined ([`JOIN_COST`])
 /// and joined ([`join_into`]), and each check that a chain's output settled ([`states_equal`]).
@@ -1219,7 +1224,7 @@ fn charge(run: &mut Run, cost: u64) -> Result<(), Failure> {
 fn propagate(
     cfg: &Cfg,
     img: &Image,
-    passes: u32,
+    limit: impl Fn(usize) -> u32,
     run: &mut Run,
     mut visit: impl FnMut(u64, &Insn, &State),
 ) -> Result<(), Failure> {
@@ -1240,7 +1245,7 @@ fn propagate(
             continue;
         };
         *n += 1;
-        if *n > passes {
+        if *n > limit(g.preds(h).len()) {
             return Err(Failure::Unsettled);
         }
         let mut last = h;
@@ -1377,7 +1382,7 @@ mod tests {
     /// The whole state before each kept instruction (the tests look at every register).
     fn states(cfg: &Cfg, img: &Image) -> BTreeMap<u64, State> {
         let mut out = BTreeMap::new();
-        propagate(cfg, img, VALUE_PASSES, &mut fresh(), |at, _, s| {
+        propagate(cfg, img, pass_limit, &mut fresh(), |at, _, s| {
             out.insert(at, s.clone());
         })
         .unwrap();
@@ -1830,9 +1835,9 @@ mod tests {
         let v = solve(&cfg, &img, &mut fresh()).unwrap();
         assert_eq!(v.at(at[3]).unwrap().args[0], Val::Unknown(Why::FromMemory));
         // The loop's block is processed 6 times: with 5 passes the values do not settle.
-        assert!(propagate(&cfg, &img, 6, &mut fresh(), |_, _, _| {}).is_ok());
+        assert!(propagate(&cfg, &img, |_| 6, &mut fresh(), |_, _, _| {}).is_ok());
         assert_eq!(
-            propagate(&cfg, &img, 5, &mut fresh(), |_, _, _| {}).err(),
+            propagate(&cfg, &img, |_| 5, &mut fresh(), |_, _, _| {}).err(),
             Some(Failure::Unsettled)
         );
         assert_eq!(
@@ -2118,11 +2123,11 @@ mod tests {
         let cfg = cfg_of(&needs_48_passes(), &img);
         assert_eq!(cfg.insns.len(), 38);
         assert_eq!(
-            propagate(&cfg, &img, 47, &mut fresh(), |_, _, _| {}).err(),
+            propagate(&cfg, &img, |_| 47, &mut fresh(), |_, _, _| {}).err(),
             Some(Failure::Unsettled)
         );
-        assert!(propagate(&cfg, &img, 48, &mut fresh(), |_, _, _| {}).is_ok());
-        // More than the 32 passes PR-5a began with, within VALUE_PASSES.
+        assert!(propagate(&cfg, &img, |_| 48, &mut fresh(), |_, _, _| {}).is_ok());
+        // More than the 32 passes PR-5a began with, within the limit.
         let v = solve(&cfg, &img, &mut fresh()).unwrap();
         let call = *cfg.insns.keys().next_back().unwrap() - 5;
         // rax is at the chain's end: r15's unknown value reached it.
@@ -2190,7 +2195,7 @@ mod tests {
             ..CodeBudgets::default()
         });
         let mut visited = 0;
-        let r = propagate(&cfg, &img, VALUE_PASSES, &mut run, |_, _, _| visited += 1);
+        let r = propagate(&cfg, &img, pass_limit, &mut run, |_, _, _| visited += 1);
         assert_eq!(r.err(), Some(Failure::ArtifactValueSteps));
         assert_eq!(visited, 0, "nothing kept");
         assert_eq!(run.value_steps, 1);
