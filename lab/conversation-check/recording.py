@@ -7,6 +7,8 @@ import json
 from dataclasses import dataclass, field
 
 FORMAT = "sigil-lab-recording/1"
+# The one supported llama.cpp revision. hook.cpp reads a private type of it.
+LLAMA_CPP = "cf8334daa97a30a5ec5bae9c16469afbf5999e58"
 HOOK_EVENTS = {"hook_start", "process", "remove", "forget", "hook_end"}
 # llama.h: after these results the memory is as it was before the call. After any other failure,
 # part of the batch may remain.
@@ -38,11 +40,14 @@ def load(path):
     try:
         header = json.loads(lines[0])
         supported = header["format"] == FORMAT
-        header["llama_cpp"], header["model_sha256"], header["chat_input_special"]
+        revision, _ = header["llama_cpp"], header["model_sha256"]
+        header["chat_input_special"]
     except (ValueError, KeyError, TypeError) as error:
         raise RecordingError(f"no recording header in {path}") from error
     if not supported:
         raise RecordingError(f"unsupported format {header['format']!r}, expected {FORMAT!r}")
+    if revision != LLAMA_CPP:
+        raise RecordingError(f"unsupported llama.cpp revision {revision!r}, expected {LLAMA_CPP!r}")
     events, problem = _events(lines[1:])
     return Recording(header, _turns(events), problem)
 
@@ -68,11 +73,13 @@ def _events(lines):
 
 def _turns(events):
     turns, memories = {}, {}
-    turn, calls, done = None, [], False
+    turn, calls, done, repeated = None, [], False, set()
     for event in events:
         kind = event["e"]
         if kind == "turn_start":
             turn, calls, done = Turn(event["id"], problem="the turn has no end"), [], False
+            if turn.id in turns:
+                repeated.add(turn.id)
             turns[turn.id] = turn
         elif kind == "turn_end":
             if turn and turn.id == event["id"]:
@@ -89,6 +96,8 @@ def _turns(events):
                     done = True
                     turn.tokens = [known.get(pos) for pos in range(ends[-1] + 1)]
                     turn.processed = sum(len(call["tokens"]) for call in calls)
+    for name in repeated:
+        turns[name].problem = "the turn's id was recorded more than once"
     return turns
 
 
@@ -102,7 +111,7 @@ def _apply(known, event):
             first, end = max(event["p0"], 0), event["p1"]
             for pos in [p for p in known if p >= first and (end < 0 or p < end)]:
                 del known[pos]
-    elif event["type"] != "decode":
+    elif event["type"] != "decode" or any(seqs != [0] for _, _, seqs, _ in event["tokens"]):
         known.clear()
     elif event["ret"] not in NO_EFFECT:
         for token, pos, _, _ in event["tokens"]:

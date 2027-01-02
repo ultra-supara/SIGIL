@@ -99,6 +99,9 @@ Otherwise a message could end itself and add another one under a different role,
   speculative decoding, no GPU.
 - One chat format, Llama 3, with nothing but its frame. Templates that trim messages or add a date
   or a default system message give a `mismatch`.
+- The last message must not come from the assistant, because `llama-server` continues such a message
+  instead of answering it.
+- The model's vocabulary must have the format's control tokens, marked as such.
 - The hook knows the public llama.cpp functions that change the memory. A change made in another way
   would not be noticed.
 - Only the tokens are checked. Sampling, adapters, and the model's reply are not.

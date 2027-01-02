@@ -65,7 +65,21 @@ def expected_tokens(messages, tokenize, control_tokens="text", chat_input_specia
                 merged.append(piece)
         pieces = merged
     ids = tokenize([(piece.text, piece.control or control_tokens == "parsed") for piece in pieces])
+    _check_vocabulary(pieces, ids, control_tokens)
     return [(token, piece.message) for piece, tokens in zip(pieces, ids, strict=True) for token in tokens]
+
+
+def _check_vocabulary(pieces, ids, control_tokens):
+    """Refuse a vocabulary in which the frame's control tokens and plain text cannot be told apart."""
+    frame = set()
+    for piece, tokens in zip(pieces, ids, strict=True):
+        if piece.control:
+            if len(tokens) != 1:
+                raise InputError(f"the vocabulary has no token {piece.text!r}, which the chat format needs")
+            frame.update(tokens)
+    if control_tokens == "text" and any(frame.intersection(tokens)
+                                        for piece, tokens in zip(pieces, ids, strict=True) if not piece.control):
+        raise InputError("the tokenizer reads control tokens inside plain text with this vocabulary")
 
 
 def compare(recorded, turn_id, messages, tokenize, control_tokens="text"):
@@ -107,6 +121,9 @@ def load_conversation(path):
         raise InputError(f"{path}: id, role, and text must be strings")
     if len({m["id"] for m in messages}) != len(messages):
         raise InputError(f"{path}: message ids must be unique")
+    if not messages or messages[-1]["role"] == "assistant":
+        # llama-server continues a last assistant message instead of starting a new one.
+        raise InputError(f"{path}: the last message must come from someone other than the assistant")
     return conversation
 
 

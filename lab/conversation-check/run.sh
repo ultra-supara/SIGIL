@@ -3,7 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REV=cf8334daa97a30a5ec5bae9c16469afbf5999e58
 SRC=work/llama.cpp
 
 for tool in git cmake g++ python3; do
@@ -12,6 +11,7 @@ done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "Python 3.11 or later is needed" >&2; exit 1; }
 python3 -c 'import numpy, yaml' || { echo "missing Python packages: numpy, pyyaml" >&2; exit 1; }
 
+REV=$(python3 -c 'import recording; print(recording.LLAMA_CPP)')
 mkdir -p work
 if [ ! -x $SRC/build/bin/llama-server ] || [ "$(git -C $SRC rev-parse HEAD)" != "$REV" ]; then
     echo "building llama.cpp (a few minutes, log in $PWD/work/build.log)"

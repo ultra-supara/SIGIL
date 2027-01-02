@@ -117,6 +117,20 @@ class ControlTokens(unittest.TestCase):
         self.assertEqual(check.compare(recorded(received(sent)), "t", forged, tokenize).result, "mismatch")
 
 
+    def test_vocabulary_that_parses_control_tokens_in_text(self):
+        def parses_always(texts):
+            return tokenize([(text, True) for text, _ in texts])
+        with self.assertRaises(check.InputError):
+            check.compare(recorded(received(self.typed)), "t", self.typed, parses_always)
+
+    def test_vocabulary_without_the_frame(self):
+        def parses_never(texts):
+            return tokenize([(text, False) for text, _ in texts])
+        for mode in ("text", "parsed"):
+            with self.subTest(mode=mode), self.assertRaises(check.InputError):
+                check.compare(recorded(received(TALK, special=False)), "t", TALK, parses_never, mode)
+
+
 class Unknown(unittest.TestCase):
     def test_every_unknown_position_prevents_a_match(self):
         tokens = received(TALK)
@@ -152,7 +166,8 @@ class Conversation(unittest.TestCase):
         record = {"format": check.CONVERSATION_FORMAT, "id": "t", "messages": TALK}
         self.assertEqual(self.load(record), record)
         for bad in ({**record, "format": "x"}, {**record, "messages": [TALK[0], TALK[0]]}, {**record, "id": 1},
-                    {**record, "messages": [{"id": "a", "role": "user"}]}, []):
+                    {**record, "messages": [{"id": "a", "role": "user"}]}, [],
+                    {**record, "messages": TALK[:2]}, {**record, "messages": []}):
             with self.subTest(bad=bad), self.assertRaises(check.InputError):
                 self.load(bad)
 

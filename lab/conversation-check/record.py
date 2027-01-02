@@ -50,7 +50,12 @@ def append(path, event):
 @contextlib.contextmanager
 def server(llama_cpp, hook, model, path, flags=()):
     """Start llama-server with the hook, writing a new recording to path."""
+    model = str(model)
     revision = subprocess.check_output(["git", "-C", llama_cpp, "rev-parse", "HEAD"], text=True).strip()
+    if revision != recording.LLAMA_CPP:
+        raise SystemExit(f"{llama_cpp} is at {revision}, but only {recording.LLAMA_CPP} is supported")
+    if "--chat-input-special" in flags:
+        raise SystemExit("--chat-input-special is the default; leave it out")
     with open(model, "rb") as file:
         model_sha256 = hashlib.file_digest(file, "sha256").hexdigest()
     os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
@@ -69,9 +74,12 @@ def server(llama_cpp, hook, model, path, flags=()):
         try:
             running = Server(port, path)
             _wait(process, running, log)
-            build = running.get("/props")["build_info"].rsplit("-", 1)[-1]
+            props = running.get("/props")
+            build = props["build_info"].rsplit("-", 1)[-1]
             if not revision.startswith(build):
                 raise SystemExit(f"llama-server was built from {build}, but {llama_cpp} is at {revision}")
+            if props["model_path"] != model or props["total_slots"] != 1:
+                raise SystemExit("the flags must not change the model or the number of slots")
             yield running
         finally:
             process.send_signal(signal.SIGINT)
@@ -103,6 +111,8 @@ def main(args):
         raise SystemExit(__doc__)
     llama_cpp, hook, model, path, *files = args
     conversations = [check.load_conversation(file) for file in files]
+    if len({conversation["id"] for conversation in conversations}) != len(conversations):
+        raise SystemExit("the conversations must have different ids")
     with server(llama_cpp, hook, model, path, flags) as running:
         for conversation in conversations:
             running.turn(conversation["id"], [{"role": m["role"], "content": m["text"]} for m in conversation["messages"]])

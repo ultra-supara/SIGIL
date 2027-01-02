@@ -5,7 +5,7 @@ from pathlib import Path
 
 from context import recording
 
-HEADER = {"e": "recording", "format": "sigil-lab-recording/1", "llama_cpp": "r", "model_sha256": "m",
+HEADER = {"e": "recording", "format": "sigil-lab-recording/1", "llama_cpp": recording.LLAMA_CPP, "model_sha256": "m",
           "chat_input_special": True}
 
 
@@ -104,6 +104,15 @@ class Rebuild(unittest.TestCase):
         self.assertIsNotNone(self.turn(*turn("b", process([5], seq=1))).problem)
 
 
+    def test_other_sequence_does_not_overwrite_the_input(self):
+        got = self.turn(*turn("a", process([5, 6, 7])), *turn("other", process([8, 9], seq=1)),
+                        *turn("b", remove(2), process([7], first=2)))
+        self.assertEqual(got.tokens, [None, None, 7])
+
+    def test_repeated_turn_id(self):
+        self.assertIn("more than once", self.turn(*turn("b", process([5])), *turn("b", remove(0), process([6]))).problem)
+
+
 class Incomplete(unittest.TestCase):
     complete = text(*turn("b", process([5, 6])))
 
@@ -129,7 +138,8 @@ class Incomplete(unittest.TestCase):
         self.assertIsNone(loaded.turns["b"].problem)
 
     def test_unsupported_file(self):
-        for content in ("", "not json\n", '{"e":"recording","format":"other/9"}\n'):
+        for content in ("", "not json\n", json.dumps({**HEADER, "format": "other/9"}) + "\n",
+                        json.dumps({**HEADER, "llama_cpp": "other"}) + "\n"):
             with self.subTest(content=content), self.assertRaises(recording.RecordingError):
                 load(content)
 
