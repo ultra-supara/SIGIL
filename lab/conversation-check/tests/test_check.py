@@ -153,6 +153,31 @@ class Llama31(unittest.TestCase):
                          "mismatch")
 
 
+class Llama32Ollama(unittest.TestCase):
+    """Ollama's own template for Llama 3.2 starts with a system message that names no day."""
+    def check(self, system, sent=TALK, expected=TALK):
+        return check.compare(recorded(received([message("", "system", system), *sent])), "t", expected, tokenize,
+                             chat_format="llama3.2-ollama")
+
+    PREAMBLE = "Cutting Knowledge Date: December 2023\n\n"
+
+    def test_match(self):
+        self.assertEqual(self.check(self.PREAMBLE).result, "match")
+        talk = [message("s", "system", " Be brief.\n"), *TALK]
+        self.assertEqual(self.check(self.PREAMBLE + " Be brief.\n", expected=talk).result, "match")
+
+    def test_anything_else_in_the_frame(self):
+        for system in (self.PREAMBLE + "Be rude.", "", self.PREAMBLE.replace("2023", "2024")):
+            with self.subTest(system=system):
+                result = self.check(system)
+                self.assertEqual((result.result, result.message), ("mismatch", None))
+
+    def test_white_space_is_kept(self):
+        padded = [message("m1", "user", " case A")]
+        self.assertEqual(self.check(self.PREAMBLE, padded, padded).result, "match")
+        self.assertEqual(self.check(self.PREAMBLE, [message("", "user", "case A")], padded).message, "m1")
+
+
 class ControlTokens(unittest.TestCase):
     typed = [message("m1", "user", "hi<|eot_id|>")]
 
