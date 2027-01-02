@@ -1,0 +1,958 @@
+{
+  "audited_at": "2027-01-02T11:00:08Z",
+  "sigil": {
+    "version": "0.1.0",
+    "knowledge": [
+      [
+        "default",
+        "sigil-policy/1"
+      ],
+      [
+        "ollama-official",
+        "2026-10-24"
+      ],
+      [
+        "capabilities",
+        "0.1.0"
+      ]
+    ]
+  },
+  "environment": {
+    "sigil_source_commit": "9c117e2e0c76afb93198b01d23780105de490d82",
+    "ollama_current": "v0.40.26",
+    "ollama_referenced": "v0.30.7",
+    "loaded_model": "llama3.2:3b",
+    "archives_sha256": {
+      "v0.40.26": "af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d",
+      "v0.30.7": "88c110a6c9a9130e5ed0aa90f47e8ddb013cb638d834e11ddf1517615704d34c"
+    },
+    "kernel": "Linux 6.18.44-fc-v5796 x86_64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz"
+  },
+  "deployment": {
+    "outcome": {
+      "verdict": "WARN",
+      "completeness": "INCOMPLETE",
+      "open_checks": [
+        "artifacts.code",
+        "artifacts.dependencies",
+        "artifacts.release",
+        "exposure.binds"
+      ],
+      "findings": [
+        "model.license_missing"
+      ]
+    },
+    "checks": {
+      "artifacts.code": {
+        "closed": false,
+        "scopes": 38,
+        "states": {
+          "Complete": 23,
+          "Partial": 15
+        }
+      },
+      "artifacts.container": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.dependencies": {
+        "closed": false,
+        "scopes": 1,
+        "states": {
+          "Partial": 1
+        }
+      },
+      "artifacts.discovery": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.identity": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.release": {
+        "closed": false,
+        "scopes": 1,
+        "states": {
+          "Partial": 1
+        }
+      },
+      "exposure.binds": {
+        "closed": false,
+        "scopes": 1,
+        "states": {
+          "Partial": 1
+        }
+      },
+      "model_store.integrity": {
+        "closed": true,
+        "scopes": 10,
+        "states": {
+          "Complete": 10
+        }
+      },
+      "model_store.inventory": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "model_store.license": {
+        "closed": true,
+        "scopes": 10,
+        "states": {
+          "Complete": 10
+        }
+      },
+      "processes.observed": {
+        "closed": true,
+        "scopes": 2,
+        "states": {
+          "Complete": 2
+        }
+      },
+      "runtime_api.version": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "values.configured": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "OutOfScope": 1
+        }
+      },
+      "values.observed": {
+        "closed": true,
+        "scopes": 2,
+        "states": {
+          "Complete": 2
+        }
+      }
+    },
+    "blobs": {
+      "count": 64,
+      "bytes": 52375677568
+    },
+    "models": [
+      {
+        "name": "gemma3:4b",
+        "layers": 7,
+        "weight_bytes": 2499012288,
+        "weight_digests": [
+          "sha256:f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1"
+        ],
+        "license_layers": 1,
+        "spdx": null,
+        "license_digests": [
+          "sha256:dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": [
+          "config",
+          "model"
+        ]
+      },
+      {
+        "name": "gemma4:latest",
+        "layers": 9,
+        "weight_bytes": 5493439296,
+        "weight_digests": [
+          "sha256:370c2879f17648d337b0ab4e208fdce348e24d1060064e93d7645daafd56d39c"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": null
+      },
+      {
+        "name": "glm-ocr:latest",
+        "layers": 6,
+        "weight_bytes": 1786007360,
+        "weight_digests": [
+          "sha256:33a72e292f125d9fb0e5b6aeb049fb35f6529d250059385ecf50d843e0e08809"
+        ],
+        "license_layers": 0,
+        "spdx": null,
+        "license_digests": [],
+        "integrity_closed": true,
+        "findings": [
+          "model.license_missing"
+        ],
+        "june_layers_gone": null
+      },
+      {
+        "name": "gpt-oss:latest",
+        "layers": 6,
+        "weight_bytes": 13793422816,
+        "weight_digests": [
+          "sha256:8ecb5d4ad6172c63f9cbf1a07a04e525985a8a11a6e516da02b674c4010de716"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:f60356777647e927149cbd4c0ec1314a90caba9400ad205ddc4ce47ed001c2d6"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": null
+      },
+      {
+        "name": "llama3.2:3b",
+        "layers": 7,
+        "weight_bytes": 2019377376,
+        "weight_digests": [
+          "sha256:dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff"
+        ],
+        "license_layers": 2,
+        "spdx": null,
+        "license_digests": [
+          "sha256:fcc5a6bec9daf9b561a68827b67ab6088e1dba9d1fa2a50d7bbcc8384e0a265d",
+          "sha256:a70ff7e570d97baaf4e62ac6e6ad9975e04caa6d900d3742d37698494479e0cd"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": []
+      },
+      {
+        "name": "mistral:7b",
+        "layers": 6,
+        "weight_bytes": 4372811712,
+        "weight_digests": [
+          "sha256:f5074b1221da0f5a2910d33b642efa5b9eb58cfdddca1c79e16d7ad28aa2b31f"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": []
+      },
+      {
+        "name": "phi3:mini",
+        "layers": 6,
+        "weight_bytes": 2176177120,
+        "weight_digests": [
+          "sha256:633fc5be925f9a484b61d6f9b9a78021eeb462100bd557309f01ba84cac26adf"
+        ],
+        "license_layers": 1,
+        "spdx": "MIT",
+        "license_digests": [
+          "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": []
+      },
+      {
+        "name": "qwen2.5:7b",
+        "layers": 6,
+        "weight_bytes": 4683073952,
+        "weight_digests": [
+          "sha256:2bada8a7450677000f678be90653b85d364de7db25eb5ea54136ada5f3933730"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": []
+      },
+      {
+        "name": "qwen3-vl:latest",
+        "layers": 6,
+        "weight_bytes": 5028391424,
+        "weight_digests": [
+          "sha256:9c3e4853af40205c11b5d1000dfcf08e96454adfd872e48b934cd67d59ec3097"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": null
+      },
+      {
+        "name": "qwen3.5:latest",
+        "layers": 8,
+        "weight_bytes": 5629109120,
+        "weight_digests": [
+          "sha256:02d45dc1cf451ba2475ac33b301c2dd8f985abe4c182ce04a1f2f5bf0260278d"
+        ],
+        "license_layers": 1,
+        "spdx": "Apache-2.0",
+        "license_digests": [
+          "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+        ],
+        "integrity_closed": true,
+        "findings": [],
+        "june_layers_gone": null
+      }
+    ],
+    "install": {
+      "files": 49,
+      "files_matching_a_reference": 7,
+      "release_claims": [],
+      "binaries": 38,
+      "component_status": {
+        "NameOnly": 27,
+        "ReferenceMatched": 7
+      },
+      "capabilities": {
+        "cxx.file_read": {
+          "files_importing": 2,
+          "files_with_direct_calls": 2,
+          "direct_calls": 8,
+          "calls_by_file": {
+            "libllama-common.so.1.2.0": 5,
+            "libllama-server-impl.so": 3
+          }
+        },
+        "cxx.file_write": {
+          "files_importing": 2,
+          "files_with_direct_calls": 2,
+          "direct_calls": 30,
+          "calls_by_file": {
+            "libllama-common.so.1.2.0": 16,
+            "libllama-server-impl.so": 14
+          }
+        },
+        "posix.dynamic_loading": {
+          "files_importing": 14,
+          "files_with_direct_calls": 14,
+          "direct_calls": 3258,
+          "calls_by_file": {
+            "cuda_v13/libcublas.so.13.1.1.3": 583,
+            "cuda_v12/libcublas.so.12.8.5.5": 562,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 462,
+            "cuda_v13/libcudart.so.13.0.96": 452,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 441,
+            "cuda_v12/libcudart.so.12.8.90": 431,
+            "cuda_v12/libggml-cuda.so": 133,
+            "cuda_v13/libggml-cuda.so": 133,
+            "libgomp.so.1.0.0": 34,
+            "ollama": 16,
+            "cuda_v13/libnvrtc.so.13.0.88": 5,
+            "cuda_v13/libnvJitLink.so.13.0.88": 2,
+            "cuda_v13/libnvfatbin.so.13.0.85": 2,
+            "libggml.so.1.3.0": 2
+          }
+        },
+        "posix.environment_access": {
+          "files_importing": 34,
+          "files_with_direct_calls": 34,
+          "direct_calls": 2504,
+          "calls_by_file": {
+            "cuda_v13/libcublas.so.13.1.1.3": 785,
+            "cuda_v12/libcublas.so.12.8.5.5": 780,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 155,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 142,
+            "cuda_v12/libggml-cuda.so": 113,
+            "cuda_v13/libggml-cuda.so": 113,
+            "libllama.so.1.2.0": 113,
+            "vulkan/libggml-vulkan.so": 82,
+            "cuda_v13/libnvrtc.so.13.0.88": 64,
+            "cuda_v13/libnvJitLink.so.13.0.88": 50,
+            "libllama-common.so.1.2.0": 20,
+            "libgomp.so.1.0.0": 16,
+            "libllama-server-impl.so": 14,
+            "libggml-base.so.1.3.0": 6,
+            "cuda_v13/libnvfatbin.so.13.0.85": 3,
+            "libggml-cpu-alderlake.so": 3,
+            "libggml-cpu-cannonlake.so": 3,
+            "libggml-cpu-cascadelake.so": 3,
+            "libggml-cpu-cooperlake.so": 3,
+            "libggml-cpu-haswell.so": 3,
+            "libggml-cpu-icelake.so": 3,
+            "libggml-cpu-ivybridge.so": 3,
+            "libggml-cpu-piledriver.so": 3,
+            "libggml-cpu-sandybridge.so": 3,
+            "libggml-cpu-sapphirerapids.so": 3,
+            "libggml-cpu-skylakex.so": 3,
+            "libggml-cpu-zen4.so": 3,
+            "ollama": 3,
+            "cuda_v12/libcudart.so.12.8.90": 2,
+            "cuda_v13/libcudart.so.13.0.96": 2,
+            "libmtmd.so.1.2.0": 2,
+            "libggml-cpu-sse42.so": 1,
+            "libggml-cpu-x64.so": 1,
+            "libggml.so.1.3.0": 1
+          }
+        },
+        "posix.file_read": {
+          "files_importing": 34,
+          "files_with_direct_calls": 33,
+          "direct_calls": 857,
+          "calls_by_file": {
+            "cuda_v13/libcublas.so.13.1.1.3": 195,
+            "cuda_v12/libcublas.so.12.8.5.5": 193,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 101,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 98,
+            "cuda_v13/libnvrtc.so.13.0.88": 61,
+            "cuda_v13/libnvJitLink.so.13.0.88": 59,
+            "cuda_v12/libcudart.so.12.8.90": 31,
+            "cuda_v13/libcudart.so.13.0.96": 31,
+            "cuda_v13/libnvfatbin.so.13.0.85": 16,
+            "libggml.so.1.3.0": 7,
+            "vulkan/libggml-vulkan.so": 7,
+            "libllama-common.so.1.2.0": 6,
+            "libllama-server-impl.so": 6,
+            "libllama.so.1.2.0": 6,
+            "libmtmd.so.1.2.0": 6,
+            "libggml-base.so.1.3.0": 3,
+            "libggml-cpu-alderlake.so": 2,
+            "libggml-cpu-cannonlake.so": 2,
+            "libggml-cpu-cascadelake.so": 2,
+            "libggml-cpu-cooperlake.so": 2,
+            "libggml-cpu-haswell.so": 2,
+            "libggml-cpu-icelake.so": 2,
+            "libggml-cpu-ivybridge.so": 2,
+            "libggml-cpu-piledriver.so": 2,
+            "libggml-cpu-sandybridge.so": 2,
+            "libggml-cpu-sapphirerapids.so": 2,
+            "libggml-cpu-skylakex.so": 2,
+            "libggml-cpu-sse42.so": 2,
+            "libggml-cpu-x64.so": 2,
+            "libggml-cpu-zen4.so": 2,
+            "cuda_v12/libggml-cuda.so": 1,
+            "cuda_v13/libggml-cuda.so": 1,
+            "libgomp.so.1.0.0": 1
+          }
+        },
+        "posix.file_write": {
+          "files_importing": 32,
+          "files_with_direct_calls": 32,
+          "direct_calls": 646,
+          "calls_by_file": {
+            "cuda_v13/libnvrtc.so.13.0.88": 123,
+            "cuda_v13/libnvfatbin.so.13.0.85": 90,
+            "cuda_v13/libnvJitLink.so.13.0.88": 84,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 72,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 69,
+            "libllama-common.so.1.2.0": 30,
+            "cuda_v12/libcublas.so.12.8.5.5": 24,
+            "cuda_v13/libcublas.so.13.1.1.3": 24,
+            "libgomp.so.1.0.0": 23,
+            "libllama.so.1.2.0": 21,
+            "libggml-base.so.1.3.0": 18,
+            "cuda_v12/libcudart.so.12.8.90": 17,
+            "cuda_v13/libcudart.so.13.0.96": 17,
+            "vulkan/libggml-vulkan.so": 8,
+            "libllama-server-impl.so": 4,
+            "libggml-cpu-sapphirerapids.so": 3,
+            "libmtmd.so.1.2.0": 3,
+            "ollama": 2,
+            "libggml-cpu-alderlake.so": 1,
+            "libggml-cpu-cannonlake.so": 1,
+            "libggml-cpu-cascadelake.so": 1,
+            "libggml-cpu-cooperlake.so": 1,
+            "libggml-cpu-haswell.so": 1,
+            "libggml-cpu-icelake.so": 1,
+            "libggml-cpu-ivybridge.so": 1,
+            "libggml-cpu-piledriver.so": 1,
+            "libggml-cpu-sandybridge.so": 1,
+            "libggml-cpu-skylakex.so": 1,
+            "libggml-cpu-sse42.so": 1,
+            "libggml-cpu-x64.so": 1,
+            "libggml-cpu-zen4.so": 1,
+            "libggml.so.1.3.0": 1
+          }
+        },
+        "posix.network": {
+          "files_importing": 9,
+          "files_with_direct_calls": 3,
+          "direct_calls": 15,
+          "calls_by_file": {
+            "libllama-server-impl.so": 7,
+            "libllama-common.so.1.2.0": 6,
+            "ollama": 2
+          }
+        },
+        "posix.process_spawn": {
+          "files_importing": 5,
+          "files_with_direct_calls": 5,
+          "direct_calls": 16,
+          "calls_by_file": {
+            "cuda_v13/libnvJitLink.so.13.0.88": 6,
+            "cuda_v13/libnvrtc.so.13.0.88": 6,
+            "cuda_v13/libnvfatbin.so.13.0.85": 2,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 1,
+            "libggml-base.so.1.3.0": 1
+          }
+        }
+      }
+    },
+    "runtime": {
+      "listeners": [
+        {
+          "address": "0.0.0.0",
+          "port": 2024,
+          "owner": "Unknown",
+          "process": null
+        },
+        {
+          "address": "127.0.0.1",
+          "port": 11434,
+          "owner": "Process",
+          "process": "bin/ollama"
+        }
+      ],
+      "processes": [
+        {
+          "exe": "bin/ollama",
+          "serves": true,
+          "mapped_install_files": [
+            "bin/ollama"
+          ]
+        },
+        {
+          "exe": "lib/ollama/llama-server",
+          "serves": false,
+          "mapped_install_files": [
+            "lib/ollama/libggml-base.so.1.3.0",
+            "lib/ollama/libggml-cpu-icelake.so",
+            "lib/ollama/libggml.so.1.3.0",
+            "lib/ollama/libllama-common.so.1.2.0",
+            "lib/ollama/libllama-server-impl.so",
+            "lib/ollama/libllama.so.1.2.0",
+            "lib/ollama/libmtmd.so.1.2.0",
+            "lib/ollama/llama-server"
+          ]
+        }
+      ],
+      "api": [
+        {
+          "Answered": {
+            "status": 200,
+            "version": "0.40.26"
+          }
+        }
+      ]
+    }
+  },
+  "install_v0_30_7": {
+    "outcome": {
+      "verdict": "PASS",
+      "completeness": "INCOMPLETE",
+      "open_checks": [
+        "artifacts.code",
+        "artifacts.dependencies"
+      ],
+      "findings": []
+    },
+    "checks": {
+      "artifacts.code": {
+        "closed": false,
+        "scopes": 34,
+        "states": {
+          "Complete": 20,
+          "Partial": 14
+        }
+      },
+      "artifacts.container": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.dependencies": {
+        "closed": false,
+        "scopes": 1,
+        "states": {
+          "Partial": 1
+        }
+      },
+      "artifacts.discovery": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.identity": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "artifacts.release": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "Complete": 1
+        }
+      },
+      "values.configured": {
+        "closed": true,
+        "scopes": 1,
+        "states": {
+          "OutOfScope": 1
+        }
+      }
+    },
+    "install": {
+      "files": 34,
+      "files_matching_a_reference": 34,
+      "release_claims": [
+        {
+          "product": "ollama",
+          "candidates": [
+            "v0.30.7"
+          ],
+          "basis": {
+            "ReferenceMatches": {
+              "reference": "ollama-official",
+              "files": [
+                "inst:install/bin/ollama",
+                "inst:install/lib/ollama/cuda_v12",
+                "inst:install/lib/ollama/cuda_v12/libcublas.so.12",
+                "inst:install/lib/ollama/cuda_v12/libcublas.so.12.8.5.5",
+                "inst:install/lib/ollama/cuda_v12/libcublasLt.so.12",
+                "inst:install/lib/ollama/cuda_v12/libcublasLt.so.12.8.5.5",
+                "inst:install/lib/ollama/cuda_v12/libcudart.so.12",
+                "inst:install/lib/ollama/cuda_v12/libcudart.so.12.8.90",
+                "inst:install/lib/ollama/cuda_v12/libggml-cuda.so",
+                "inst:install/lib/ollama/cuda_v13",
+                "inst:install/lib/ollama/cuda_v13/libcublas.so.13",
+                "inst:install/lib/ollama/cuda_v13/libcublas.so.13.1.1.3",
+                "inst:install/lib/ollama/cuda_v13/libcublasLt.so.13",
+                "inst:install/lib/ollama/cuda_v13/libcublasLt.so.13.1.1.3",
+                "inst:install/lib/ollama/cuda_v13/libcudart.so.13",
+                "inst:install/lib/ollama/cuda_v13/libcudart.so.13.0.96",
+                "inst:install/lib/ollama/cuda_v13/libggml-cuda.so",
+                "inst:install/lib/ollama/libggml-base.so",
+                "inst:install/lib/ollama/libggml-base.so.0",
+                "inst:install/lib/ollama/libggml-base.so.0.13.1",
+                "inst:install/lib/ollama/libggml-cpu-alderlake.so",
+                "inst:install/lib/ollama/libggml-cpu-cannonlake.so",
+                "inst:install/lib/ollama/libggml-cpu-cascadelake.so",
+                "inst:install/lib/ollama/libggml-cpu-cooperlake.so",
+                "inst:install/lib/ollama/libggml-cpu-haswell.so",
+                "inst:install/lib/ollama/libggml-cpu-icelake.so",
+                "inst:install/lib/ollama/libggml-cpu-ivybridge.so",
+                "inst:install/lib/ollama/libggml-cpu-piledriver.so",
+                "inst:install/lib/ollama/libggml-cpu-sandybridge.so",
+                "inst:install/lib/ollama/libggml-cpu-sapphirerapids.so",
+                "inst:install/lib/ollama/libggml-cpu-skylakex.so",
+                "inst:install/lib/ollama/libggml-cpu-sse42.so",
+                "inst:install/lib/ollama/libggml-cpu-x64.so",
+                "inst:install/lib/ollama/libggml-cpu-zen4.so",
+                "inst:install/lib/ollama/libggml.so",
+                "inst:install/lib/ollama/libggml.so.0",
+                "inst:install/lib/ollama/libggml.so.0.13.1",
+                "inst:install/lib/ollama/libgomp.so.1",
+                "inst:install/lib/ollama/libgomp.so.1.0.0",
+                "inst:install/lib/ollama/libllama-common.so",
+                "inst:install/lib/ollama/libllama-common.so.0",
+                "inst:install/lib/ollama/libllama-common.so.0.0.1",
+                "inst:install/lib/ollama/libllama-quantize-impl.so",
+                "inst:install/lib/ollama/libllama-server-impl.so",
+                "inst:install/lib/ollama/libllama.so",
+                "inst:install/lib/ollama/libllama.so.0",
+                "inst:install/lib/ollama/libllama.so.0.0.1",
+                "inst:install/lib/ollama/libmtmd.so",
+                "inst:install/lib/ollama/libmtmd.so.0",
+                "inst:install/lib/ollama/libmtmd.so.0.0.1",
+                "inst:install/lib/ollama/llama-quantize",
+                "inst:install/lib/ollama/llama-server",
+                "inst:install/lib/ollama/vulkan",
+                "inst:install/lib/ollama/vulkan/libggml-vulkan.so"
+              ]
+            }
+          }
+        }
+      ],
+      "binaries": 34,
+      "component_status": {
+        "ReferenceMatched": 34
+      },
+      "capabilities": {
+        "cxx.file_read": {
+          "files_importing": 1,
+          "files_with_direct_calls": 1,
+          "direct_calls": 1,
+          "calls_by_file": {
+            "libllama-server-impl.so": 1
+          }
+        },
+        "cxx.file_write": {
+          "files_importing": 2,
+          "files_with_direct_calls": 2,
+          "direct_calls": 11,
+          "calls_by_file": {
+            "libllama-common.so.0.0.1": 8,
+            "libllama-server-impl.so": 3
+          }
+        },
+        "posix.dynamic_loading": {
+          "files_importing": 11,
+          "files_with_direct_calls": 11,
+          "direct_calls": 4464,
+          "calls_by_file": {
+            "ollama": 1241,
+            "cuda_v13/libcublas.so.13.1.1.3": 583,
+            "cuda_v12/libcublas.so.12.8.5.5": 562,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 462,
+            "cuda_v13/libcudart.so.13.0.96": 452,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 441,
+            "cuda_v12/libcudart.so.12.8.90": 431,
+            "cuda_v12/libggml-cuda.so": 128,
+            "cuda_v13/libggml-cuda.so": 128,
+            "libgomp.so.1.0.0": 34,
+            "libggml.so.0.13.1": 2
+          }
+        },
+        "posix.environment_access": {
+          "files_importing": 32,
+          "files_with_direct_calls": 32,
+          "direct_calls": 4114,
+          "calls_by_file": {
+            "cuda_v13/libggml-cuda.so": 1120,
+            "cuda_v12/libggml-cuda.so": 971,
+            "cuda_v13/libcublas.so.13.1.1.3": 785,
+            "cuda_v12/libcublas.so.12.8.5.5": 780,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 155,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 142,
+            "libllama.so.0.0.1": 41,
+            "vulkan/libggml-vulkan.so": 41,
+            "libgomp.so.1.0.0": 16,
+            "libllama-common.so.0.0.1": 15,
+            "libllama-server-impl.so": 9,
+            "libmtmd.so.0.0.1": 8,
+            "libggml-base.so.0.13.1": 6,
+            "ollama": 3,
+            "cuda_v12/libcudart.so.12.8.90": 2,
+            "cuda_v13/libcudart.so.13.0.96": 2,
+            "libggml.so.0.13.1": 2,
+            "libllama-quantize-impl.so": 2,
+            "libggml-cpu-alderlake.so": 1,
+            "libggml-cpu-cannonlake.so": 1,
+            "libggml-cpu-cascadelake.so": 1,
+            "libggml-cpu-cooperlake.so": 1,
+            "libggml-cpu-haswell.so": 1,
+            "libggml-cpu-icelake.so": 1,
+            "libggml-cpu-ivybridge.so": 1,
+            "libggml-cpu-piledriver.so": 1,
+            "libggml-cpu-sandybridge.so": 1,
+            "libggml-cpu-sapphirerapids.so": 1,
+            "libggml-cpu-skylakex.so": 1,
+            "libggml-cpu-sse42.so": 1,
+            "libggml-cpu-x64.so": 1,
+            "libggml-cpu-zen4.so": 1
+          }
+        },
+        "posix.file_read": {
+          "files_importing": 30,
+          "files_with_direct_calls": 29,
+          "direct_calls": 709,
+          "calls_by_file": {
+            "cuda_v13/libcublas.so.13.1.1.3": 195,
+            "cuda_v12/libcublas.so.12.8.5.5": 193,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 101,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 98,
+            "cuda_v12/libcudart.so.12.8.90": 31,
+            "cuda_v13/libcudart.so.13.0.96": 31,
+            "libmtmd.so.0.0.1": 12,
+            "libllama-server-impl.so": 5,
+            "libggml-base.so.0.13.1": 3,
+            "libggml.so.0.13.1": 3,
+            "libllama-common.so.0.0.1": 3,
+            "libllama.so.0.0.1": 3,
+            "libggml-cpu-alderlake.so": 2,
+            "libggml-cpu-cannonlake.so": 2,
+            "libggml-cpu-cascadelake.so": 2,
+            "libggml-cpu-cooperlake.so": 2,
+            "libggml-cpu-haswell.so": 2,
+            "libggml-cpu-icelake.so": 2,
+            "libggml-cpu-ivybridge.so": 2,
+            "libggml-cpu-piledriver.so": 2,
+            "libggml-cpu-sandybridge.so": 2,
+            "libggml-cpu-sapphirerapids.so": 2,
+            "libggml-cpu-skylakex.so": 2,
+            "libggml-cpu-sse42.so": 2,
+            "libggml-cpu-x64.so": 2,
+            "libggml-cpu-zen4.so": 2,
+            "cuda_v12/libggml-cuda.so": 1,
+            "cuda_v13/libggml-cuda.so": 1,
+            "libgomp.so.1.0.0": 1
+          }
+        },
+        "posix.file_write": {
+          "files_importing": 29,
+          "files_with_direct_calls": 29,
+          "direct_calls": 934,
+          "calls_by_file": {
+            "ollama": 618,
+            "cuda_v13/libcublasLt.so.13.1.1.3": 72,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 69,
+            "libllama-common.so.0.0.1": 30,
+            "cuda_v12/libcublas.so.12.8.5.5": 24,
+            "cuda_v13/libcublas.so.13.1.1.3": 24,
+            "libgomp.so.1.0.0": 23,
+            "cuda_v12/libcudart.so.12.8.90": 17,
+            "cuda_v13/libcudart.so.13.0.96": 17,
+            "libggml-base.so.0.13.1": 17,
+            "libggml-cpu-sapphirerapids.so": 3,
+            "libllama.so.0.0.1": 2,
+            "vulkan/libggml-vulkan.so": 2,
+            "libggml-cpu-alderlake.so": 1,
+            "libggml-cpu-cannonlake.so": 1,
+            "libggml-cpu-cascadelake.so": 1,
+            "libggml-cpu-cooperlake.so": 1,
+            "libggml-cpu-haswell.so": 1,
+            "libggml-cpu-icelake.so": 1,
+            "libggml-cpu-ivybridge.so": 1,
+            "libggml-cpu-piledriver.so": 1,
+            "libggml-cpu-sandybridge.so": 1,
+            "libggml-cpu-skylakex.so": 1,
+            "libggml-cpu-sse42.so": 1,
+            "libggml-cpu-x64.so": 1,
+            "libggml-cpu-zen4.so": 1,
+            "libggml.so.0.13.1": 1,
+            "libllama-server-impl.so": 1,
+            "libmtmd.so.0.0.1": 1
+          }
+        },
+        "posix.network": {
+          "files_importing": 9,
+          "files_with_direct_calls": 3,
+          "direct_calls": 21,
+          "calls_by_file": {
+            "libllama-server-impl.so": 10,
+            "libllama-common.so.0.0.1": 9,
+            "ollama": 2
+          }
+        },
+        "posix.process_spawn": {
+          "files_importing": 3,
+          "files_with_direct_calls": 3,
+          "direct_calls": 4,
+          "calls_by_file": {
+            "libllama-server-impl.so": 2,
+            "cuda_v12/libcublasLt.so.12.8.5.5": 1,
+            "libggml-base.so.0.13.1": 1
+          }
+        }
+      }
+    }
+  },
+  "controls": {
+    "blob": {
+      "verdict": "FAIL",
+      "completeness": "COMPLETE",
+      "open_checks": [],
+      "findings": [
+        "model.blob_digest_mismatch"
+      ]
+    },
+    "library": {
+      "verdict": "PASS",
+      "completeness": "INCOMPLETE",
+      "open_checks": [
+        "artifacts.dependencies",
+        "artifacts.release"
+      ],
+      "findings": []
+    },
+    "bind": {
+      "verdict": "WARN",
+      "completeness": "INCOMPLETE",
+      "open_checks": [
+        "exposure.binds",
+        "model_store.integrity",
+        "model_store.inventory",
+        "model_store.license"
+      ],
+      "findings": [
+        "exposure.bind_public"
+      ]
+    }
+  },
+  "conversation": {
+    "llama_cpp": "cf8334daa97a30a5ec5bae9c16469afbf5999e58",
+    "model_sha256": "dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff",
+    "results": [
+      {
+        "conversation": "code-and-spaces",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "japanese-and-emoji",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "one-question",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "system-and-history",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "typed-control-token",
+        "result": "mismatch",
+        "reason": "another token was received",
+        "position": 32,
+        "message": "m1",
+        "expected": 16134,
+        "received": 13
+      },
+      {
+        "conversation": "one-question, record altered afterwards",
+        "result": "mismatch",
+        "reason": "another token was received",
+        "position": 36,
+        "message": "m1",
+        "expected": 1396,
+        "received": 21552
+      }
+    ]
+  }
+}

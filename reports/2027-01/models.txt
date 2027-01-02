@@ -1,0 +1,16 @@
+# The models of the 2027-01 report, one Ollama tag per line. audit.sh loads the first one.
+#
+# The five tags of the June 2026 report, pulled again:
+llama3.2:3b
+gemma3:4b
+qwen2.5:7b
+mistral:7b
+phi3:mini
+# The five most-pulled other families that ollama.com/library showed as updated within the last
+# 12 months, at their default tag. Skipped: embedding models, and default tags over 15 GB
+# (qwen3.8 at 17.7 GB). The list as it was on 2027-01-02 is in library.tsv.
+qwen3.5:latest
+gemma4:latest
+gpt-oss:latest
+glm-ocr:latest
+qwen3-vl:latest

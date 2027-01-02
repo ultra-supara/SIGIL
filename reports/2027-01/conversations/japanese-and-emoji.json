@@ -1,0 +1,21 @@
+{
+  "format": "sigil-lab-conversation/1",
+  "id": "japanese-and-emoji",
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "text": "こんにちは。今日の天気について教えてください ☀️"
+    },
+    {
+      "id": "m2",
+      "role": "assistant",
+      "text": "晴れの予報です。"
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "text": "ありがとう！では、明日は？🌧️"
+    }
+  ]
+}

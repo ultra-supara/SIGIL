@@ -31,8 +31,7 @@ const AIBOM_SCHEMA: &str = "sigil-aibom/2";
 /// What an AI-BOM v1 gets instead of a render.
 const V1_MESSAGE: &str = "This is an AI-BOM v1 file (SIGIL 0.1, \"schema_version\": \"1.x\"). \
 This viewer reads SIGIL v2 sessions (sigil-session/1) and AI-BOM v2 (sigil-aibom/2). The v1 \
-format is described in https://github.com/ultra-supara/SIGIL/blob/main/schemas/aibom-v1.schema.json, \
-and the 2026-H1 report used it: https://ultra-supara.github.io/SIGIL/reports/2026-h1/";
+format is described in https://github.com/ultra-supara/SIGIL/blob/main/schemas/aibom-v1.schema.json";
 
 /// `session`, `aibom-v2`, `aibom-v1`, or `unknown`.
 pub fn detect_inner(json: &str) -> &'static str {

@@ -1,0 +1,12 @@
+{
+  "sigil_source_commit": "9c117e2e0c76afb93198b01d23780105de490d82",
+  "ollama_current": "v0.40.26",
+  "ollama_referenced": "v0.30.7",
+  "loaded_model": "llama3.2:3b",
+  "archives_sha256": {
+    "v0.40.26": "af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d",
+    "v0.30.7": "88c110a6c9a9130e5ed0aa90f47e8ddb013cb638d834e11ddf1517615704d34c"
+  },
+  "kernel": "Linux 6.18.44-fc-v5796 x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz"
+}

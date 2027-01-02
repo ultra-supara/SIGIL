@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>State of Local AI Audit, January 2027</title>
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a> · <a href="./ja.html" hreflang="ja" lang="ja">日本語</a></nav>
+<main>
+<h1>State of Local AI Audit, January 2027</h1>
+<p>On 2027-01-02 we audited a running Ollama v0.40.26 with 10 models from the public Ollama library. SIGIL's result is <strong>WARN</strong> and <strong>INCOMPLETE</strong>: one warning, and 4 of 14 required checks still open.</p>
+
+<h2>What we found</h2>
+<ul>
+<li><strong>One model has no license layer.</strong> The download of <code>glm-ocr:latest</code> includes no license text. This is the one warning. The publisher's <a href="https://huggingface.co/zai-org/GLM-OCR">Hugging Face page</a> lists the license as MIT. We read that page by hand, and SIGIL did not check it.</li>
+<li><strong>A tag from the June 2026 report now holds other files.</strong> In June, <code>gemma3:4b</code> was one 3.34 GB weight file. It is now a 2.50 GB weight file and a separate 0.85 GB vision projector. The other 4 of the 5 June tags still hold the same files. We compared digests, so we cannot say whether the Gemma weights themselves changed.</li>
+<li><strong>Every blob matches its manifest.</strong> SIGIL hashed 64 blobs (52.4 GB), and all 10 models are intact. This shows that the files are the ones the registry names. It does not show that the models are safe.</li>
+<li><strong>SIGIL cannot confirm the Ollama release on its own.</strong> Its reference hashes end at v0.30.7, and only 7 of the 49 files of v0.40.26 match one of them.</li>
+<li><strong>Ollama listened on this machine only.</strong> With its default settings, its one listener was <code>127.0.0.1:11434</code>. The check stays open because SIGIL could not read the IPv6 table.</li>
+</ul>
+
+<h2>Every required check</h2>
+<p>The verdict says what the findings require. The completeness says whether SIGIL saw everything that the policy asks for. An open check is not a pass.</p>
+<table>
+<thead><tr><th>Check</th><th>Question</th><th>Result</th><th>Why it stayed open</th></tr></thead>
+<tbody>
+<tr><td><code>model_store.inventory</code></td><td>Which models are in the store?</td><td>Closed</td><td></td></tr>
+<tr><td><code>model_store.integrity</code></td><td>Does every blob hash to the digest its manifest names?</td><td>Closed</td><td></td></tr>
+<tr><td><code>model_store.license</code></td><td>Does each model carry a license layer, and can its text be read?</td><td>Closed</td><td></td></tr>
+<tr><td><code>artifacts.discovery</code></td><td>Which files does the Ollama installation hold?</td><td>Closed</td><td></td></tr>
+<tr><td><code>artifacts.container</code></td><td>What does each binary import, export and link to?</td><td>Closed</td><td></td></tr>
+<tr><td><code>artifacts.identity</code></td><td>Which component is each binary?</td><td>Closed</td><td></td></tr>
+<tr><td><code>artifacts.release</code></td><td>Which official release do the files match?</td><td>Open</td><td>SIGIL holds no reference hashes for v0.40.26. See <a href="https://github.com/ultra-supara/SIGIL/issues/176">#176</a>.</td></tr>
+<tr><td><code>artifacts.dependencies</code></td><td>Which scanned file could satisfy each library dependency?</td><td>Open</td><td>SIGIL does not read ld.so.cache or model the whole loader, so this check does not close for a dynamically linked installation. See <a href="https://github.com/ultra-supara/SIGIL/issues/178">#178</a>.</td></tr>
+<tr><td><code>artifacts.code</code></td><td>Where does the code directly call network, process, file, environment and loader functions?</td><td>Open (23 of 38 files done)</td><td>SIGIL could not resolve every reference to these functions to a call. Most of the unresolved ones are in bin/ollama. See <a href="https://github.com/ultra-supara/SIGIL/issues/175">#175</a>.</td></tr>
+<tr><td><code>processes.observed</code></td><td>Which executable and libraries does each Ollama process run?</td><td>Closed</td><td></td></tr>
+<tr><td><code>exposure.binds</code></td><td>Which addresses does Ollama listen on?</td><td>Open</td><td>The audit machine has no IPv6 socket table, so SIGIL could read only the IPv4 one. See <a href="https://github.com/ultra-supara/SIGIL/issues/177">#177</a>.</td></tr>
+<tr><td><code>runtime_api.version</code></td><td>Which version does the API report?</td><td>Closed</td><td></td></tr>
+<tr><td><code>values.observed</code></td><td>Which user, group and working directory do the processes have?</td><td>Closed</td><td></td></tr>
+<tr><td><code>values.configured</code></td><td>What does the systemd unit set?</td><td>Not applicable: no unit was supplied</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Models</h2>
+<p>We chose the models by a fixed rule:</p>
+<ol>
+<li>The five tags of the June 2026 report. June chose them for their different licenses. Pulling them again shows which tags changed.</li>
+<li>The five most-pulled other families that <a href="https://ollama.com/library?sort=popular">the Ollama library</a> showed as updated within the last 12 months, at their default tag. We skipped embedding models and default tags over 15 GB, which the audit machine had no room for.</li>
+</ol>
+<p>The sample shows what people commonly download. It does not represent all local models. The <a href="https://github.com/ultra-supara/SIGIL/blob/main/reports/2027-01/library.tsv">library list</a> of that day is stored with the report.</p>
+<table>
+<thead><tr><th>Model</th><th>Weights</th><th>Blobs match the manifest</th><th>License</th><th>Since June 2026</th></tr></thead>
+<tbody>
+<tr><td><code>gemma3:4b</code></td><td>2.50 GB</td><td>yes</td><td>present, matches no license SIGIL knows</td><td>replaced: config and model</td></tr>
+<tr><td><code>gemma4:latest</code></td><td>5.49 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>not in the June report</td></tr>
+<tr><td><code>glm-ocr:latest</code></td><td>1.79 GB</td><td>yes</td><td><strong>no license layer</strong></td><td>not in the June report</td></tr>
+<tr><td><code>gpt-oss:latest</code></td><td>13.79 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>not in the June report</td></tr>
+<tr><td><code>llama3.2:3b</code></td><td>2.02 GB</td><td>yes</td><td>present, matches no license SIGIL knows</td><td>the same files</td></tr>
+<tr><td><code>mistral:7b</code></td><td>4.37 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>the same files</td></tr>
+<tr><td><code>phi3:mini</code></td><td>2.18 GB</td><td>yes</td><td><code>MIT</code></td><td>the same files</td></tr>
+<tr><td><code>qwen2.5:7b</code></td><td>4.68 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>the same files</td></tr>
+<tr><td><code>qwen3-vl:latest</code></td><td>5.03 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>not in the June report</td></tr>
+<tr><td><code>qwen3.5:latest</code></td><td>5.63 GB</td><td>yes</td><td><code>Apache-2.0</code></td><td>not in the June report</td></tr>
+</tbody>
+</table>
+<p>The texts of 7 models match a known license. <code>gemma3:4b</code> and <code>llama3.2:3b</code> carry their vendors' own terms, which have no identifier in SIGIL. Read those terms before you use the models.</p>
+
+<h2>The Ollama installation</h2>
+<p>We unpacked the official Linux x86-64 archives of two releases. Both archives match the checksums that Ollama published with them.</p>
+<ul>
+<li><strong>v0.40.26</strong>, the newest version tag on the audit date. SIGIL names 27 of its 38 binaries from their names alone, because it holds no reference hashes for them.</li>
+<li><strong>v0.30.7</strong>, the newest release that SIGIL has references for. All 34 of its 34 files match, and SIGIL identifies the release as v0.30.7.</li>
+</ul>
+
+<h3>What the code can do</h3>
+<p>SIGIL lists the places where a binary calls a sensitive system function directly. A call in the code does not mean that the call ran. The counts are minimums, because SIGIL could not resolve every reference and does not follow calls through a stored address. Ollama needs most of these functions: it serves an HTTP API, loads GPU libraries and reads model files.</p>
+<table>
+<thead><tr><th>Capability</th><th>Files that import it</th><th>Files that call it directly</th><th>Direct calls found</th><th>Where (direct calls)</th></tr></thead>
+<tbody>
+<tr><td>Network<br><code>posix.network</code></td><td>9</td><td>3</td><td>15</td><td><code>libllama-server-impl.so</code> (7), <code>libllama-common.so.1.2.0</code> (6), <code>ollama</code> (2)</td></tr>
+<tr><td>Start a process<br><code>posix.process_spawn</code></td><td>5</td><td>5</td><td>16</td><td><code>libggml-base.so.1.3.0</code> (1); 4 NVIDIA libraries</td></tr>
+<tr><td>Load a library<br><code>posix.dynamic_loading</code></td><td>14</td><td>14</td><td>3258</td><td><code>cuda_v12/libggml-cuda.so</code> (133), <code>cuda_v13/libggml-cuda.so</code> (133), <code>libgomp.so.1.0.0</code> (34) and 2 more; 9 NVIDIA libraries</td></tr>
+<tr><td>Read files (C)<br><code>posix.file_read</code></td><td>34</td><td>33</td><td>857</td><td><code>libggml.so.1.3.0</code> (7), <code>vulkan/libggml-vulkan.so</code> (7), <code>libllama-common.so.1.2.0</code> (6) and 21 more; 9 NVIDIA libraries</td></tr>
+<tr><td>Write files (C)<br><code>posix.file_write</code></td><td>32</td><td>32</td><td>646</td><td><code>libllama-common.so.1.2.0</code> (30), <code>libgomp.so.1.0.0</code> (23), <code>libllama.so.1.2.0</code> (21) and 20 more; 9 NVIDIA libraries</td></tr>
+<tr><td>Read files (C++)<br><code>cxx.file_read</code></td><td>2</td><td>2</td><td>8</td><td><code>libllama-common.so.1.2.0</code> (5), <code>libllama-server-impl.so</code> (3)</td></tr>
+<tr><td>Write files (C++)<br><code>cxx.file_write</code></td><td>2</td><td>2</td><td>30</td><td><code>libllama-common.so.1.2.0</code> (16), <code>libllama-server-impl.so</code> (14)</td></tr>
+<tr><td>Read the environment<br><code>posix.environment_access</code></td><td>34</td><td>34</td><td>2504</td><td><code>cuda_v12/libggml-cuda.so</code> (113), <code>cuda_v13/libggml-cuda.so</code> (113), <code>libllama.so.1.2.0</code> (113) and 22 more; 9 NVIDIA libraries</td></tr>
+</tbody>
+</table>
+<p>The counts for <code>bin/ollama</code> cover only its calls to the C library. Most of that program is Go, which makes its own system calls. SIGIL does not analyze those.</p>
+
+<h2>The running server</h2>
+<p>We started <code>ollama serve</code> with its default settings and loaded <code>llama3.2:3b</code> on the CPU.</p>
+<ul>
+<li>The API answered with version 0.40.26.</li>
+<li>The model ran in a separate process, <code>lib/ollama/llama-server</code>. SIGIL tied 8 of the files mapped into it to the installation. They include <code>lib/ollama/libggml-cpu-icelake.so</code>, the one CPU backend it loaded.</li>
+<li>Another program on the audit machine listened on <code>0.0.0.0:2024</code>. We did not start it, and SIGIL could not tell which process owns it.</li>
+</ul>
+
+<h2>Does the model receive the conversation as written?</h2>
+<p>A chat program turns the messages into tokens before the model sees them, and it can change them on the way. We ran SIGIL's experimental <a href="https://github.com/ultra-supara/SIGIL/tree/main/lab/conversation-check">conversation check</a> on <code>llama3.2:3b</code>. It records the tokens that the model receives and compares them with the conversation record. <code>match</code> means that the model received these messages, in this order, and nothing else but the fixed frame of the chat format.</p>
+<table>
+<thead><tr><th>Conversation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>One question</td><td><code>match</code></td></tr>
+<tr><td>A system message and an earlier exchange</td><td><code>match</code></td></tr>
+<tr><td>Japanese text with emoji, three messages</td><td><code>match</code></td></tr>
+<tr><td>Code with spaces and line breaks at both ends</td><td><code>match</code></td></tr>
+<tr><td>A user message that contains Llama's own control tokens as typed text</td><td><code>mismatch</code></td></tr>
+<tr><td>Control: the first conversation, with one word of the record changed afterwards</td><td><code>mismatch</code></td></tr>
+</tbody>
+</table>
+<p>The mismatch for typed control tokens is a real effect. llama.cpp's server read the typed <code>&lt;|eot_id|&gt;</code> and header tokens as control tokens, not as text. A user's text could therefore end its own message and start one that looks like a system message.</p>
+<p><strong>These results are not about Ollama's server.</strong> The check sends the same weight file to a pinned build of llama.cpp's own server (<a href="https://github.com/ggml-org/llama.cpp/commit/cf8334daa97a30a5ec5bae9c16469afbf5999e58"><code>cf8334d</code></a>), which uses the chat template inside the weight file. Ollama puts its own server and its own template layer in front of the model, and we did not test those. The check also knows only the Llama 3 formats, so the other nine models were not tested. It is not part of the SIGIL verdict.</p>
+
+<h2>Does the audit notice faults?</h2>
+<p>We introduced three faults on purpose and ran SIGIL again. The table above has the control for the conversation check.</p>
+<table>
+<thead><tr><th>Fault</th><th>Expected</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>One byte appended to the license blob of the loaded model</td><td>a failing integrity finding</td><td>FAIL and COMPLETE: <code>model.blob_digest_mismatch</code></td></tr>
+<tr><td>One library of v0.30.7 swapped for the one of v0.40.26</td><td><code>artifacts.release</code> open instead of closed</td><td>PASS and INCOMPLETE: no finding; <code>artifacts.release</code> open</td></tr>
+<tr><td>Ollama started on <code>0.0.0.0</code></td><td>a public bind warning</td><td>WARN and INCOMPLETE: <code>exposure.bind_public</code></td></tr>
+</tbody>
+</table>
+<p>The swapped library changes the completeness and not the verdict. A reader who looks only at the verdict would miss it.</p>
+
+<h2>What we did not check</h2>
+<ul>
+<li>What the models answer, and whether their weights are safe or hold a backdoor.</li>
+<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither. Only the conversation check used them, for one model.</li>
+<li>Whether Ollama passes conversations to the models unchanged.</li>
+<li>Known vulnerabilities in Ollama or its libraries.</li>
+<li>GPU use, other operating systems, other processors, and a server that systemd starts.</li>
+</ul>
+
+<h2>What changed since the June 2026 report</h2>
+<p>This report replaces the one of June 2026. June used SIGIL 0.1 and gave all five models a PASS, which meant only that nothing was found. SIGIL now reports open checks next to the verdict. It also inspects the installation, its code and the running processes. Do not compare the two verdicts.</p>
+
+<h2>Reproduce it</h2>
+<pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
+reports/2027-01/audit.sh                                        # as root, about 70 GB of disk
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and both pages</pre>
+<p>Tags move, so a later run can pull other files. The stored sessions name every file by its SHA-256.</p>
+<ul>
+<li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">Sessions, summary and scripts</a>. Unpack a session and open it in the <a href="../../viewer/">viewer</a>.</li>
+<li>SIGIL source: <a href="https://github.com/ultra-supara/SIGIL/commit/9c117e2e0c76afb93198b01d23780105de490d82"><code>9c117e2</code></a>, built-in policy. Machine: Linux 6.18.44-fc-v5796 x86_64.</li>
+<li>Archive SHA-256, v0.40.26: <code>af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d</code></li>
+<li>Archive SHA-256, v0.30.7: <code>88c110a6c9a9130e5ed0aa90f47e8ddb013cb638d834e11ddf1517615704d34c</code></li>
+</ul>
+</main>
+</body>
+</html>

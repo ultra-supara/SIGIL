@@ -1,0 +1,11 @@
+{
+  "format": "sigil-lab-conversation/1",
+  "id": "one-question",
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "text": "What does a SHA-256 digest show about a file?"
+    }
+  ]
+}

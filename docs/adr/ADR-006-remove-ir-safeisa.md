@@ -40,5 +40,5 @@ Every removed test is accounted for:
 ## Consequences
 
 - SIGIL has no binary analysis until PR-4 and PR-5.
-- The AI-BOM v1 schema and the 2026-H1 report stay as history. The viewer names a v1 file and links to both.
+- The AI-BOM v1 schema stays as history. The viewer names a v1 file and links to the schema. The 2026-H1 report also stayed at first. The 2027-01 report replaced it, and its five AI-BOMs are now the schema tests' fixtures.
 - Issues: the v2 plan (§6.4) proposes closing #19 (`trace`) and #20 (`policy-from-source`) as won't-do. It also proposes amending the criteria of #45, #46, #48, #55, and #9, which mention SafeISA, `assess`, or x86 behavior. This ADR records the proposal and changes no issue.

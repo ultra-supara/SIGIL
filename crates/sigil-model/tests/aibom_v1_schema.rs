@@ -1,8 +1,8 @@
 //! The AI-BOM v1 schema (`schemas/aibom-v1.schema.json`): frozen history (ADR-006).
 //!
 //! SIGIL 0.1 wrote AI-BOM v1, and its generator is gone. The viewer names a v1 file and links to
-//! this schema and to the 2026-H1 report, so the schema stays unchanged, and so do its tests:
-//! - it accepts the five AI-BOMs SIGIL published (`reports/2026-h1/raw/`);
+//! this schema, so the schema stays unchanged, and so do its tests:
+//! - it accepts the five AI-BOMs SIGIL 0.1 published in June 2026 (`fixtures/aibom-v1/`);
 //! - it rejects what it rejected (v0.1's `sigil-core/tests/aibom_schema.rs`, now on plain JSON);
 //! - its bytes are pinned.
 
@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 /// SHA-256 of `schemas/aibom-v1.schema.json`.
 const V1_SCHEMA_SHA256: &str = "6a036c77f21bbfd8476e75c67c35473e1412623bcdfb3615e6fae6ccbda12c32";
 
-/// The AI-BOMs published with the 2026-H1 report.
+/// The AI-BOMs SIGIL 0.1 published in June 2026.
 const PUBLISHED: [&str; 5] = [
     "gemma3_4b.aibom.json",
     "llama3.2_3b.aibom.json",
@@ -40,9 +40,9 @@ fn validator() -> jsonschema::Validator {
         .expect("the v1 schema compiles against draft 2020-12")
 }
 
-/// `reports/2026-h1/raw/*.aibom.json`, sorted by file name.
+/// `fixtures/aibom-v1/*.aibom.json`, sorted by file name.
 fn published() -> Vec<(String, Value)> {
-    let dir = root().join("reports/2026-h1/raw");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/aibom-v1");
     let mut out: Vec<(String, Value)> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("read {}: {e}", dir.display()))
         .map(|entry| entry.expect("directory entry").path())
