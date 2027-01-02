@@ -72,6 +72,7 @@ These stop obvious, accidental use of forbidden APIs in **product code**. They a
 - **Exceptions:**
   - Test code that must spawn processes (compiling fixtures, running the CLI, the safety harness) allows the C-1/C-4 lints at file level, with a reason.
   - The one product exception (C-4): the active API probe, a scoped `#[allow]` on `exchange` in `sigil-probe`, the one function that holds the `TcpStream`. Only the CLI depends on `sigil-probe`; `sigil-engine` and `sigil-model` keep the ban, so the engine cannot perform network I/O.
+  - `crates/sigil-cli/build.rs` runs `git` to record the source revision, with the C-1 lints allowed in that file. It runs when SIGIL is built and is not part of the `sigil` program, so C-1 is unchanged.
   - Any new product exception needs an ADR.
 
 #### 3b. Checked by syscall tests over exercised paths

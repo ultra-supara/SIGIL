@@ -47,6 +47,17 @@ jobs:
         with:
           workspaces: '. -> target'
       - name: End-to-end tests (inspect, render, explain, rules, exit codes)
-        run: cargo test -p sigil-cli --bin sigil --test cli
+        run: cargo test -p sigil-cli --bin sigil --test cli --test git_rev
+      - name: A clean checkout records its commit, and a source archive records none
+        run: |
+          version=$(cargo run -q -p sigil-cli -- --version)
+          echo "checkout: $version"
+          [[ $version == "sigil "*" ($(git rev-parse HEAD))" ]]
+          mkdir "$RUNNER_TEMP/archive"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/archive"
+          cd "$RUNNER_TEMP/archive"
+          version=$(CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo run -q -p sigil-cli -- --version)
+          echo "archive: $version"
+          [[ $version == "sigil "* && $version != *"("* ]]
       - name: API probe tests (bounds, outcomes, loopback-only rule)
         run: cargo test -p sigil-probe

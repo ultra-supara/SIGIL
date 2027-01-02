@@ -55,7 +55,8 @@ use sigil_model::render::aibom::project;
 use sigil_model::render::markdown::render_session;
 use sigil_model::render::{
     action, artifact_type, binary_inputs, completeness, component_labels, coverage_state,
-    mode as mode_name, open_claim, probe_result, severity, subject, verdict, PROBE_SCOPE_NOTE,
+    mode as mode_name, open_claim, probe_result, severity, subject, tool_version, verdict,
+    PROBE_SCOPE_NOTE,
 };
 use sigil_model::{
     binary_root_index, is_binary_inspection, is_binary_root, is_loopback, target, ActiveFeature,
@@ -71,7 +72,7 @@ use sigil_probe::{
 mod out;
 
 #[derive(Debug, Parser)]
-#[command(name = "sigil", version)]
+#[command(name = "sigil", version = env!("SIGIL_VERSION"))]
 #[command(about = "Local-first, read-only security inspection of local AI runtimes")]
 struct Cli {
     #[command(subcommand)]
@@ -580,11 +581,13 @@ fn policy_time(given: &str, started_at: &Timestamp) -> Result<Timestamp, Failure
     }
 }
 
+/// This build. `build.rs` sets the revision.
 fn tool_info() -> ToolInfo {
+    let rev = env!("SIGIL_GIT_REV");
     ToolInfo {
         name: "sigil".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
-        git_rev: None,
+        git_rev: (!rev.is_empty()).then(|| rev.to_string()),
     }
 }
 
@@ -1684,13 +1687,14 @@ fn verify_session(args: &VerifyArgs) -> Result<(), Failure> {
     let policy = load_policy(args.policy.as_deref())?;
     sigil_engine::policy::verify_validated(&checked, &policy).map_err(|errors| {
         // A session another build made may differ by that build's data alone.
-        let build = tool_info().version;
-        let other = if session.tool.version == build {
+        let build = tool_info();
+        let other = if session.tool == build {
             String::new()
         } else {
             format!(
-                " (the session was made by SIGIL {}; this is {build})",
-                shown(&session.tool.version)
+                " (the session was made by SIGIL {}; this is {})",
+                shown(&tool_version(&session.tool)),
+                tool_version(&build)
             )
         };
         Failure::Run(format!(

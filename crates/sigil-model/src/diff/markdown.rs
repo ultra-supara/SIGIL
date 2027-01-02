@@ -16,7 +16,7 @@ use crate::model::LayerRole;
 use crate::render::aibom::ReleaseBasisKind;
 use crate::render::md::{esc, joined, section, table};
 use crate::render::{
-    action, completeness, identity_status, mode, subject, treatment, verdict, Shown,
+    action, completeness, identity_status, mode, subject, tool_version, treatment, verdict, Shown,
 };
 use crate::session::KnowledgeRef;
 use crate::text::UntrustedText;
@@ -210,7 +210,7 @@ fn treated(e: &Evaluation, n: &NotComparable) -> String {
 }
 
 fn tool(s: &DiffSide) -> String {
-    format!("{} {}", s.tool.name, s.tool.version)
+    format!("{} {}", s.tool.name, tool_version(&s.tool))
 }
 
 fn policy(s: &DiffSide) -> String {
