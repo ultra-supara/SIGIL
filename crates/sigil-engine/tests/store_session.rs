@@ -310,6 +310,65 @@ fn license_bodies_are_identified() {
     }
 }
 
+/// The state of the license check on the one model.
+fn license_state(s: &Session) -> &CoverageState {
+    let entries: Vec<_> = s
+        .coverage
+        .iter()
+        .filter(|c| c.check.as_str() == LICENSE)
+        .collect();
+    assert_eq!(entries.len(), 1);
+    &entries[0].state
+}
+
+#[test]
+fn the_license_check_closes_only_when_every_license_layer_was_read() {
+    let absent = format!("sha256:{}", hex(b"absent"));
+    let model = |layers: &[&str]| {
+        let dir = TempDir::new().unwrap();
+        let d = dir.path();
+        let weights = blob(d, b"weights");
+        blob(d, b"MIT");
+        blob(d, b"Use policy");
+        let mut all = vec![(MODEL_MEDIA, weights.as_str())];
+        all.extend(layers.iter().map(|l| (LICENSE_MEDIA_TYPE, *l)));
+        manifest(d, LIB, None, &all);
+        session(d, None)
+    };
+    let mit = format!("sha256:{}", hex(b"MIT"));
+    let policy = format!("sha256:{}", hex(b"Use policy"));
+    let partial = |gaps: &[&str]| CoverageState::Partial {
+        missing: gaps.iter().map(|g| g.to_string()).collect(),
+    };
+
+    assert_eq!(
+        license_state(&model(&[&mit, &policy])),
+        &CoverageState::Complete
+    );
+    // Either layer keeps the check open, and the gap names the layer as integrity does.
+    assert_eq!(
+        license_state(&model(&[&mit, &absent])),
+        &partial(&["layer 2: license blob"])
+    );
+    assert_eq!(
+        license_state(&model(&[&absent, &policy])),
+        &partial(&["layer 1: license blob"])
+    );
+    assert_eq!(
+        license_state(&model(&["sha256:FOO", &policy])),
+        &partial(&["layer 1: license layer digest"])
+    );
+    // One layer is described as before.
+    assert_eq!(
+        license_state(&model(&[&absent])),
+        &partial(&["license blob"])
+    );
+    assert_eq!(
+        license_state(&model(&["sha256:FOO"])),
+        &partial(&["license layer digest"])
+    );
+}
+
 #[test]
 fn a_missing_license_layer_warns_and_the_check_is_complete() {
     let dir = TempDir::new().unwrap();
