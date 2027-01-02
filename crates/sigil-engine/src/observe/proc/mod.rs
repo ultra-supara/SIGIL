@@ -45,14 +45,15 @@
 //! gone, and the identity and mappings read of one whose path, identity, stack address or
 //! arguments changed are dropped (`second`).
 //!
-//! Every entry read is in the C-6 allowlist: `net/tcp{,6}`, `sys/net/ipv{4,6}` (`stat` only, when
-//! `net/tcp6` is missing), the proc root's directory, `self/ns/{net,mnt}`, and, per process, `comm`, `cmdline`, `stat`, `exe` (`readlinkat`, and
-//! `stat` through it), `maps`, `ns/net`, `ns/mnt`, `fd`, and `fd/<n>`. No link but `exe` is
-//! followed, and nothing it leads to is opened. Value collection adds only `cwd` readlink
-//! (never a target open or stat), bounded `status` open/read, and bounded `environ` open/read
-//! only with [`observe_values`]' explicit environment opt-in. The old [`observe`] wrapper
-//! never opens `environ`. Values retain only effective numeric Uid/Gid fields and allowlisted,
-//! minimized initial environment entries; this is not a current `getenv` observation.
+//! Every entry read is in the C-6 allowlist: `net/tcp{,6}`, `sys/net/ipv{4,6}` (`stat` only,
+//! when `net/tcp6` is missing), the proc root's directory, `self/ns/{net,mnt}`, and, per
+//! process, `comm`, `cmdline`, `stat`, `exe` (`readlinkat`, and `stat` through it), `maps`,
+//! `ns/net`, `ns/mnt`, `fd`, and `fd/<n>`. No link but `exe` is followed, and nothing it leads
+//! to is opened. Value collection adds only `cwd` readlink (never a target open or stat),
+//! bounded `status` open/read, and bounded `environ` open/read only with [`observe_values`]'
+//! explicit environment opt-in. The old [`observe`] wrapper never opens `environ`. Values
+//! retain only effective numeric Uid/Gid fields and allowlisted, minimized initial environment
+//! entries; this is not a current `getenv` observation.
 //!
 //! Value reads follow `maps` inside the same executable/stat validation window. A failed
 //! image guard invalidates the batch as Unknown; even equally refused executable identities

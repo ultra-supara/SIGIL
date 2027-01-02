@@ -1034,8 +1034,8 @@ The five PR-4d-3 optional outer fields all default to `None` and are omitted whe
 
 `reference_matches`, `binaries`, an ELF's `returns`, and a Mach-O's `imports` are written only
 when they have entries. `observation.ipv6_absent` is written only when true, so an earlier SIGIL
-refuses only a session from a kernel without IPv6. The new optional outer fields are written only when present; legacy
-missing fields do not become fabricated evidence on read.
+refuses only a session from a kernel without IPv6. The new optional outer fields are written
+only when present; legacy missing fields do not become fabricated evidence on read.
 
 The schema is **backward compatible, not forward compatible.**
 - This SIGIL reads every `sigil-session/1` an earlier SIGIL wrote.
