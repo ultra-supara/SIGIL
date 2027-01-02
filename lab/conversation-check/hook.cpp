@@ -28,6 +28,8 @@ static void fail(const char * what) {
 
 static void write_event(const std::string & kind, const std::string & fields = "") {
     if (fd < 0) return;
+    // Ollama passes the hook on to processes that never use a model. They must not start a recording.
+    if (number == 0 && kind != "hook_start") write_event("hook_start");
     const std::string line = "{\"e\":\"" + kind + "\",\"n\":" + std::to_string(number++) + fields + "}\n";
     if (write(fd, line.data(), line.size()) != (ssize_t) line.size()) fail("cannot write the recording");
 }
@@ -44,11 +46,10 @@ __attribute__((constructor)) static void start() {
     if (!path) return;
     fd = open(path, O_WRONLY | O_APPEND | O_CLOEXEC);
     if (fd < 0) fail("cannot open the recording");
-    write_event("hook_start");
 }
 
 __attribute__((destructor)) static void stop() {
-    write_event("hook_end");
+    if (number > 0) write_event("hook_end");
 }
 
 template <typename F> static F * real(F *, const char * name) {

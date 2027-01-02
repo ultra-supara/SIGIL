@@ -9,6 +9,11 @@ from dataclasses import dataclass, field
 FORMAT = "sigil-lab-recording/1"
 # The one supported llama.cpp revision. hook.cpp reads a private type of it.
 LLAMA_CPP = "cf8334daa97a30a5ec5bae9c16469afbf5999e58"
+# The one supported Ollama release, and the llama.cpp revision its LLAMA_CPP_VERSION names (b13665).
+OLLAMA = "0.40.26"
+OLLAMA_LLAMA_CPP = "868803eb50d0c014f8c68a6ab94a877e90920416"
+# (Ollama release or None, llama.cpp revision)
+SUPPORTED = {(None, LLAMA_CPP), (OLLAMA, OLLAMA_LLAMA_CPP)}
 HOOK_EVENTS = {"hook_start", "process", "remove", "forget", "hook_end"}
 # llama.h: after these results the memory is as it was before the call. After any other failure,
 # part of the batch may remain.
@@ -41,14 +46,15 @@ def load(path):
     try:
         header = json.loads(lines[0])
         supported = header["format"] == FORMAT
-        revision, _ = header["llama_cpp"], header["model_sha256"]
+        runtime, _ = (header.get("ollama"), header["llama_cpp"]), header["model_sha256"]
+        known = runtime in SUPPORTED
         header["chat_input_special"]
     except (ValueError, KeyError, TypeError) as error:
         raise RecordingError(f"no recording header in {path}") from error
     if not supported:
         raise RecordingError(f"unsupported format {header['format']!r}, expected {FORMAT!r}")
-    if revision != LLAMA_CPP:
-        raise RecordingError(f"unsupported llama.cpp revision {revision!r}, expected {LLAMA_CPP!r}")
+    if not known:
+        raise RecordingError("unsupported runtime: Ollama {!r}, llama.cpp {!r}".format(*runtime))
     events, problem = _events(lines[1:])
     return Recording(header, _turns(events), problem)
 

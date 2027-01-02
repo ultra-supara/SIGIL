@@ -1,6 +1,6 @@
 """Check one recorded turn against a conversation record.
 
-Usage: check.py RECORDING CONVERSATION --turn ID --model MODEL [--format llama3|llama3.1]
+Usage: check.py RECORDING CONVERSATION --turn ID --model MODEL [--format llama3|llama3.1|llama3.2-ollama]
                 [--tokenizer PATH] [--control-tokens text|parsed]
 
 Prints a JSON object. Exit status: 0 match, 1 mismatch, 3 unknown, 2 unusable input.
@@ -74,8 +74,18 @@ def llama31(messages, date):
     return [begin, *_header("system", name, dates), Piece(text, False, name), Piece("<|eot_id|>", True, name), *rest]
 
 
+def llama32_ollama(messages, date):
+    """Llama 3.2 as Ollama's own template for it writes it, without tools: no day, and nothing is trimmed."""
+    name, text = None, ""
+    if messages and messages[0]["role"] == "system":
+        name, text, messages = messages[0]["id"], messages[0]["text"], messages[1:]
+    begin, *rest = llama3(messages, date)
+    return [begin, *_header("system", name, "\n\nCutting Knowledge Date: December 2023\n\n"),
+            Piece(text, False, name), Piece("<|eot_id|>", True, name), *rest]
+
+
 # The reviewed format definitions. None of them comes from a model's own chat template.
-FORMATS = {"llama3": llama3, "llama3.1": llama31}
+FORMATS = {"llama3": llama3, "llama3.1": llama31, "llama3.2-ollama": llama32_ollama}
 
 
 def expected_tokens(pieces, tokenize, control_tokens, chat_input_special):
@@ -184,8 +194,9 @@ def main():
     parser.add_argument("--turn", required=True)
     parser.add_argument("--model", required=True, help="the GGUF file that was recorded, for its vocabulary")
     parser.add_argument("--format", choices=FORMATS, default="llama3",
-                        help="the chat format to expect; llama3.1 also covers 3.2 and 3.3 (default: llama3)")
-    parser.add_argument("--tokenizer", default=str(Path(__file__).parent / "work" / "tokenize"))
+                        help="the chat format to expect; llama3.1 also covers 3.2 and 3.3, and llama3.2-ollama "
+                             "is Ollama's own template for 3.2 (default: llama3)")
+    parser.add_argument("--tokenizer", help="default: the one built for the recorded runtime")
     parser.add_argument("--control-tokens", choices=("text", "parsed"), default="text",
                         help="how to read control tokens inside a message (default: as plain text)")
     args = parser.parse_args()
@@ -195,7 +206,9 @@ def main():
         with open(args.model, "rb") as file:
             if hashlib.file_digest(file, "sha256").hexdigest() != recorded.header["model_sha256"]:
                 raise InputError(f"{args.model} is not the model that was recorded")
-        result = compare(recorded, args.turn, conversation["messages"], Tokenizer(args.tokenizer, args.model),
+        built = "tokenize-ollama" if recorded.header.get("ollama") else "tokenize"
+        tokenizer = args.tokenizer or str(Path(__file__).parent / "work" / built)
+        result = compare(recorded, args.turn, conversation["messages"], Tokenizer(tokenizer, args.model),
                          args.control_tokens, args.format)
     except (InputError, recording.RecordingError, OSError) as error:
         print(f"check.py: {error}", file=sys.stderr)

@@ -58,6 +58,37 @@ command.
 **A recording contains the conversation**, as token IDs that anyone with the model can turn back
 into text. It stays in the local file you name, readable by its owner only.
 
+## Use it on a conversation that goes through Ollama
+
+Ollama has its own chat templates and API in front of `llama-server`. This path records what the
+`llama-server` inside Ollama passes to the model, for turns sent to Ollama's `/api/chat`.
+
+Only the official **Ollama v0.40.26 release for Linux x86-64** is supported. The SHA-256 of five of
+its files is checked first, and any other build is refused. Unpack `ollama-linux-amd64.tar.zst` from
+[the release](https://github.com/ollama/ollama/releases/tag/v0.40.26) (1.8 GB) into a directory, then:
+
+```bash
+./lab/conversation-check/run-ollama.sh /path/to/ollama
+```
+
+It needs `git`, `g++`, and Python as above. It fetches the llama.cpp revision that this release names
+for its headers, builds the hook and the tokenizer program, and runs nine known cases with generated
+models. It does not build llama.cpp, and takes about a minute.
+
+Then, in this directory, with a model that `ollama pull` has already stored:
+
+```bash
+python3 record_ollama.py /path/to/ollama work/hook-ollama.so llama3.2:1b turn.jsonl conversation.json
+python3 check.py turn.jsonl conversation.json --turn turn-1 --model MODEL_PATH --format llama3.2-ollama
+```
+
+`record_ollama.py` prints the `MODEL_PATH` to use. It starts its own Ollama on a free port and stops
+it at the end. It reads the model store in `OLLAMA_MODELS`, or the default one. It ignores the
+caller's other `OLLAMA_*` settings and turns Ollama's cleanup of the store and its cloud features off.
+
+Ollama renders the chat with its own template for a model or leaves that to `llama-server`. For
+`llama3.2` it uses its own, which names no day. That is the format `llama3.2-ollama`.
+
 ## How it works
 
 | File | Role |
@@ -68,6 +99,7 @@ into text. It stays in the local file you name, readable by its owner only.
 | `check.py` | Builds the expected token IDs and compares |
 | `tokenize.cpp` | llama.cpp's tokenizer as a small program, so that checking needs no server |
 | `demo.py`, `make_model.py` | The known cases and their models |
+| `record_ollama.py`, `demo_ollama.py` | The same as `record.py` and `demo.py`, through Ollama |
 
 The expected input comes from a format definition in `check.py`, never from the model's own chat
 template. You choose it with `--format`:
@@ -76,6 +108,7 @@ template. You choose it with `--format`:
 |---|---|
 | `llama3` (default) | A header and an end token around each message |
 | `llama3.1` | The same, after a system message that always starts with `Cutting Knowledge Date: December 2023` and `Today Date:` with the day of the turn. Any other text there is a `mismatch`. White space at the start and end of each message is removed, as the official templates do |
+| `llama3.2-ollama` | The frame of Ollama's own template for Llama 3.2: a system message that always starts with `Cutting Knowledge Date: December 2023`, without a day. White space is kept |
 
 ### Recording format `sigil-lab-recording/1`
 
@@ -83,8 +116,8 @@ JSON Lines, in the order things happened. `n` counts the hook's events, so a mis
 
 | Event `e` | Written by | Content |
 |---|---|---|
-| `recording` | `record.py` | `format`, the llama.cpp revision, the model file's SHA-256, and `chat_input_special` |
-| `hook_start`, `hook_end` | hook | The hook was loaded; the server ended normally |
+| `recording` | `record.py`, `record_ollama.py` | `format`, the llama.cpp revision, the model file's SHA-256, and `chat_input_special`. Through Ollama, also `ollama`, its release |
+| `hook_start`, `hook_end` | hook | The server used the model for the first time; it ended normally |
 | `turn_start`, `turn_end` | `record.py` | The turn's `id`, the local `date`, and at the end the server's `prompt_tokens` |
 | `process` | hook | `mem` (which context), `type`, the return value `ret`, and `tokens`: `[token ID, position, [sequence IDs], output requested]` |
 | `remove` | hook | Positions `p0` to `p1` were removed (`-1`: no limit) |
@@ -103,18 +136,26 @@ Otherwise a message could end itself and add another one under a different role,
 `check.py --control-tokens parsed` accepts parsed control tokens instead. `llama-server
 --no-chat-input-special` keeps them as text.
 
+Ollama v0.40.26 gives the same `mismatch` for Llama 3.2, with its own template and with the model's: a
+user's text can end its message and add one with the role `system`. Ollama's own open reports on
+special tokens in messages are [ollama#15931](https://github.com/ollama/ollama/issues/15931) and
+[ollama#17262](https://github.com/ollama/ollama/pull/17262).
+
 ## Limits
 
 - **The tokenizer is shared.** The expected IDs come from the same llama.cpp tokenizer the server
   uses, so an error in the tokenizer would not be detected.
 - One pinned llama.cpp revision, because the hook reads a private type. One slot, text only, no
   speculative decoding, no GPU.
+- Through Ollama: one release, `/api/chat` only, and its default of one request at a time. Ollama
+  joins consecutive messages of the same role and shortens a conversation that is too long for the
+  context. Both are a `mismatch`.
 - Llama 3 formats only, without tools. Models without the Llama 3 control tokens are refused.
 - Text must be equal, except for the trimming in `llama3.1`. That format expects it, so a modified
   Llama 3.1 template that keeps the white space gives a `mismatch` for such a message.
 - Tried with four trained models: two builds of Llama 3.2 1B, Llama 3.2 3B, and Llama 3.1 8B, all
   quantized to Q4_K_M, with turns of up to 211 tokens. Llama 3.3 was tried only as a template on
-  random weights.
+  random weights. Through Ollama, only `llama3.2:1b` was tried.
 - `record.py` asks for one token per turn, so it does not record a model's full replies. To continue
   a real conversation, put the earlier replies in the conversation record.
 - The last message must not come from the assistant, because `llama-server` continues such a message

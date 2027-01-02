@@ -9,6 +9,9 @@ HEADER = {"e": "recording", "format": "sigil-lab-recording/1", "llama_cpp": reco
           "chat_input_special": True}
 
 
+OLLAMA_HEADER = {"ollama": recording.OLLAMA, "llama_cpp": recording.OLLAMA_LLAMA_CPP}
+
+
 def process(tokens, first=0, output=True, ret=0, mem=0, seq=0):
     """A batch of consecutive tokens; the last one asks for output, as the end of a prompt does."""
     last = len(tokens) - 1
@@ -143,9 +146,20 @@ class Incomplete(unittest.TestCase):
         self.assertIsNotNone(loaded.turns["a"].problem)
         self.assertIsNone(loaded.turns["b"].problem)
 
+    def test_second_server_in_one_recording(self):
+        # Ollama starts a new llama-server when it loads the model again.
+        lines = text(*turn("b", process([5]))).splitlines(keepends=True)
+        self.assertIsNotNone(load("".join([*lines, *lines[1:]])).problem)
+
+    def test_ollama_header(self):
+        content = json.dumps({**HEADER, **OLLAMA_HEADER}) + "\n" + text(*turn("b", process([5]))).split("\n", 1)[1]
+        self.assertEqual(load(content).turns["b"].tokens, [5])
+
     def test_unsupported_file(self):
         for content in ("", "not json\n", json.dumps({**HEADER, "format": "other/9"}) + "\n",
-                        json.dumps({**HEADER, "llama_cpp": "other"}) + "\n"):
+                        json.dumps({**HEADER, "llama_cpp": "other"}) + "\n",
+                        json.dumps({**HEADER, "ollama": recording.OLLAMA}) + "\n",
+                        json.dumps({**HEADER, **OLLAMA_HEADER, "ollama": "0.40.27"}) + "\n"):
             with self.subTest(content=content), self.assertRaises(recording.RecordingError):
                 load(content)
 
