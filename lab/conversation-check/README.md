@@ -45,6 +45,10 @@ python3 record.py work/llama.cpp work/hook.so work/swap.gguf turn.jsonl conversa
 python3 check.py turn.jsonl conversation.json --turn turn-1 --model work/swap.gguf
 ```
 
+By default, `llama-server` saves the state of a conversation when another one comes in, and restores
+it when the first one returns. Such a turn is `unknown`. To avoid that, add `-- --cache-ram 0` at the
+end of the `record.py` command.
+
 For a model with the official Llama 3.1, 3.2, or 3.3 template, add `--format llama3.1`.
 
 `check.py` prints JSON and exits with 0 for `match`, 1 for `mismatch`, 3 for `unknown`, and 2 when
@@ -108,7 +112,11 @@ Otherwise a message could end itself and add another one under a different role,
 - Llama 3 formats only, without tools. Models without the Llama 3 control tokens are refused.
 - Text must be equal, except for the trimming in `llama3.1`. That format expects it, so a modified
   Llama 3.1 template that keeps the white space gives a `mismatch` for such a message.
-- Tried with random weights only, not yet with a trained model.
+- Tried with four trained models: two builds of Llama 3.2 1B, Llama 3.2 3B, and Llama 3.1 8B, all
+  quantized to Q4_K_M, with turns of up to 211 tokens. Llama 3.3 was tried only as a template on
+  random weights.
+- `record.py` asks for one token per turn, so it does not record a model's full replies. To continue
+  a real conversation, put the earlier replies in the conversation record.
 - The last message must not come from the assistant, because `llama-server` continues such a message
   instead of answering it.
 - The model's vocabulary must have the format's control tokens, marked as such.
