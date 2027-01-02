@@ -15,7 +15,7 @@ import check
 import make_model
 import record_ollama
 import recording
-from demo import DATE, OFFICIAL, talk
+from demo import DATE, OFFICIAL, TYPED, talk
 
 LONG = talk("Tell me about case A", "The answer for A is 11.", "Tell me about case B")
 CHANGED = [*LONG[:2], {**LONG[2], "text": "Tell me about case C"}]
@@ -46,8 +46,10 @@ CASES = [
     Case("Ollama template, record altered afterwards", "mismatch", CHANGED, sent=LONG),
     Case("Ollama template with hidden text", "mismatch", LONG, template=HIDDEN),
     Case("Ollama template, incomplete recording", "unknown", LONG, cut=True),
+    Case("Ollama template, typed control tokens", "mismatch", TYPED),
     Case("official Llama 3.2 template", "match", SYSTEM, template=None),
     Case("official Llama 3.2 template, hidden text", "mismatch", SYSTEM, template=None, hidden=True),
+    Case("official Llama 3.2 template, typed control", "mismatch", TYPED, template=None),
 ]
 
 

@@ -72,7 +72,7 @@ its files is checked first, and any other build is refused. Unpack `ollama-linux
 ```
 
 It needs `git`, `g++`, and Python as above. It fetches the llama.cpp revision that this release names
-for its headers, builds the hook and the tokenizer program, and runs seven known cases with generated
+for its headers, builds the hook and the tokenizer program, and runs nine known cases with generated
 models. It does not build llama.cpp, and takes about a minute.
 
 Then, in this directory, with a model that `ollama pull` has already stored:
@@ -135,6 +135,11 @@ Otherwise a message could end itself and add another one under a different role,
 
 `check.py --control-tokens parsed` accepts parsed control tokens instead. `llama-server
 --no-chat-input-special` keeps them as text.
+
+Ollama v0.40.26 gives the same `mismatch` for Llama 3.2, with its own template and with the model's: a
+user's text can end its message and add one with the role `system`. Ollama's own open reports on
+special tokens in messages are [ollama#15931](https://github.com/ollama/ollama/issues/15931) and
+[ollama#17262](https://github.com/ollama/ollama/pull/17262).
 
 ## Limits
 
