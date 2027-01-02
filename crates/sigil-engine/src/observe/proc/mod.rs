@@ -6,8 +6,9 @@
 //! - the listeners whose owner is unknown.
 //!
 //! What was not seen is never taken as absent:
-//! - **The tables.** `net/tcp{,6}` are SIGIL's own network namespace (`self/ns/net`). A row that
-//!   cannot be read is a gap.
+//! - **The tables.** `net/tcp{,6}` are SIGIL's own network namespace (`self/ns/net`). A table or
+//!   a row that cannot be read is a gap. The one exception is a kernel without IPv6, which has no
+//!   `net/tcp6`: see [`ipv6_absence`].
 //! - **Ownership.** A socket is attributed to a process only through that process's fd table
 //!   (`fd/<n>` → `socket:[inode]`), never by its port (I-08). A listener no table holds is
 //!   `Unheld` only when every process was listed, PID 1 among them, and every fd table was listed
@@ -44,14 +45,15 @@
 //! gone, and the identity and mappings read of one whose path, identity, stack address or
 //! arguments changed are dropped (`second`).
 //!
-//! Every entry read is in the C-6 allowlist: `net/tcp{,6}`, the proc root's directory,
-//! `self/ns/{net,mnt}`, and, per process, `comm`, `cmdline`, `stat`, `exe` (`readlinkat`, and
-//! `stat` through it), `maps`, `ns/net`, `ns/mnt`, `fd`, and `fd/<n>`. No link but `exe` is
-//! followed, and nothing it leads to is opened. Value collection adds only `cwd` readlink
-//! (never a target open or stat), bounded `status` open/read, and bounded `environ` open/read
-//! only with [`observe_values`]' explicit environment opt-in. The old [`observe`] wrapper
-//! never opens `environ`. Values retain only effective numeric Uid/Gid fields and allowlisted,
-//! minimized initial environment entries; this is not a current `getenv` observation.
+//! Every entry read is in the C-6 allowlist: `net/tcp{,6}`, `sys/net/ipv{4,6}` (`stat` only,
+//! when `net/tcp6` is missing), the proc root's directory, `self/ns/{net,mnt}`, and, per
+//! process, `comm`, `cmdline`, `stat`, `exe` (`readlinkat`, and `stat` through it), `maps`,
+//! `ns/net`, `ns/mnt`, `fd`, and `fd/<n>`. No link but `exe` is followed, and nothing it leads
+//! to is opened. Value collection adds only `cwd` readlink (never a target open or stat),
+//! bounded `status` open/read, and bounded `environ` open/read only with [`observe_values`]'
+//! explicit environment opt-in. The old [`observe`] wrapper never opens `environ`. Values
+//! retain only effective numeric Uid/Gid fields and allowlisted, minimized initial environment
+//! entries; this is not a current `getenv` observation.
 //!
 //! Value reads follow `maps` inside the same executable/stat validation window. A failed
 //! image guard invalidates the batch as Unknown; even equally refused executable identities
@@ -168,6 +170,9 @@ pub struct ProcFacts {
     /// What could not be read, and might hide the runtime or its sockets: a table, the process
     /// list, a process that could not be identified.
     pub gaps: Vec<String>,
+    /// This kernel has no IPv6, so `net/tcp` holds every TCP listener and the missing `net/tcp6`
+    /// is not a gap ([`ipv6_absence`]).
+    pub ipv6_absent: bool,
     /// What the second pass read of each runtime and descendant, by PID, then what was not read
     /// of each listener's holder outside the runtime's tree that may be the runtime (PR-4d-2).
     pub details: Vec<Detail>,
@@ -365,6 +370,7 @@ fn observe_values_with(
         process_list: Observability::Observed,
         pid1_visible: false,
         gaps: vec![],
+        ipv6_absent: false,
         details: vec![],
         process_gaps: vec![],
         outside: vec![],
@@ -389,7 +395,8 @@ fn observe_values_with(
         .and_then(|link| parse::link_inode(link.as_bytes(), "mnt"));
     facts.own_mnt_ns = own_mnt_ns;
     let when = When { at, boot_id };
-    let rows = read_tables(root, budgets, &mut facts.gaps);
+    let (rows, ipv6_absent) = read_tables(root, budgets, &mut facts.gaps);
+    facts.ipv6_absent = ipv6_absent;
     let listening: BTreeSet<u64> = rows.iter().map(|(_, row)| row.inode).collect();
 
     let (pids, process_list) = list_pids(root, budgets, &mut facts.gaps);
@@ -620,13 +627,15 @@ fn worse(known: Option<NotObservable>, why: NotObservable) -> NotObservable {
     }
 }
 
-/// The LISTEN rows of both tables. A table not read, or a row not understood, is a gap.
+/// The LISTEN rows of both tables, and whether IPv6 is absent. A table not read, or a row not
+/// understood, is a gap, except `net/tcp6` on a kernel without IPv6.
 fn read_tables(
     root: BorrowedFd<'_>,
     budgets: ProcBudgets,
     gaps: &mut Vec<String>,
-) -> Vec<(Protocol, parse::TcpListen)> {
+) -> (Vec<(Protocol, parse::TcpListen)>, bool) {
     let mut rows = vec![];
+    let mut ipv6_absent = false;
     for (name, protocol, v6) in [
         ("net/tcp", Protocol::Tcp, false),
         ("net/tcp6", Protocol::Tcp6, true),
@@ -646,10 +655,33 @@ fn read_tables(
                 }
             }
             Ok(Read::OverLimit) => gaps.push(format!("{name} is over its budget")),
+            Err(Errno::NOENT) if v6 => match ipv6_absence(root) {
+                Ok(()) => ipv6_absent = true,
+                Err(why) => gaps.push(format!("{name} cannot be read ({}); {why}", Errno::NOENT)),
+            },
             Err(e) => gaps.push(format!("{name} cannot be read ({e})")),
         }
     }
-    rows
+    (rows, ipv6_absent)
+}
+
+/// The second sign that this kernel has no IPv6, asked for once `net/tcp6` is missing: no
+/// `sys/net/ipv6` next to an existing `sys/net/ipv4`. `Err` says why it was not seen.
+///
+/// The kernel's IPv6 code creates both `net/tcp6` and `sys/net/ipv6` when it starts, and neither
+/// when it is not built in, not loaded, or off at boot (`ipv6.disable=1`); no IPv6 socket can be
+/// opened then. IPv6 turned off per interface (`disable_ipv6`) keeps both. `sys/net/ipv4` shows
+/// that the sysctl tree is there to be looked at: without it, a missing `ipv6` says nothing.
+fn ipv6_absence(root: BorrowedFd<'_>) -> Result<(), String> {
+    let stat = |name| rustix::fs::statat(root, name, AtFlags::SYMLINK_NOFOLLOW);
+    match stat("sys/net/ipv6") {
+        Ok(_) => return Err("sys/net/ipv6 exists, so IPv6 is not absent".into()),
+        Err(Errno::NOENT) => {}
+        Err(e) => return Err(format!("sys/net/ipv6 cannot be checked ({e})")),
+    }
+    stat("sys/net/ipv4").map(drop).map_err(|e| {
+        format!("sys/net/ipv4 cannot be seen either ({e}), so IPv6 is not shown to be absent")
+    })
 }
 
 fn listener(protocol: Protocol, row: parse::TcpListen, owner: ListenerOwner) -> Option<Listener> {

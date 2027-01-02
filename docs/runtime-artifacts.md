@@ -256,9 +256,10 @@ never by path. It is on by default: the default policy audits `runtime_processes
 
 | Set | Releases | Members per release |
 |---|---|---|
-| `ollama-official`, version `2026-10-24` | v0.30.5, v0.30.6, v0.30.7 (linux-amd64) | 34 files, 17 symlinks, 3 directories |
+| `ollama-official`, version `2027-01-02` | v0.30.5, v0.30.6, v0.30.7 (linux-amd64) | 34 files, 17 symlinks, 3 directories |
+| | v0.40.26 (linux-amd64) | 49 files, 28 symlinks, 3 directories |
 
-- **Where it comes from.** Each official archive was streamed, without extraction, in PR-0, and
+- **Where it comes from.** Each official archive was streamed, without extraction, and
   its SHA-256 equals the digest published with the release. Every member was recorded with its type
   and mode, a file with its size and SHA-256, and a symlink with its target. The files are embedded
   unchanged (`crates/sigil-engine/refs/ollama-official/`).
@@ -266,19 +267,22 @@ never by path. It is on by default: the default policy audits `runtime_processes
   of its files reports for an embedded commit field: `LLAMA_COMMIT` of
   `lib/ollama/libllama-common.so.0.0.1` and `ggml_commit` (what `ggml_commit()` returns) of
   `lib/ollama/libggml-base.so.0.13.1`,
-  `6f3a9f3de` in all three releases. Each member's SHA-256 is in the release's manifest, and SIGIL
-  read these values from files with those SHA-256s (the official v0.30.6 install): the two members
-  are byte-identical in the three releases. An open release claim compares an install's commits
+  `6f3a9f3de` in all three v0.30 releases, and `LLAMA_COMMIT` of
+  `lib/ollama/libllama-common.so.1.2.0`, `868803eb5`, in v0.40.26. The `ggml_commit` of v0.40.26 is
+  `868803eb5-dirty`, which is not a commit, so it is not listed. Each member's SHA-256 is in the
+  release's manifest, and SIGIL read these values from files with those SHA-256s (the official
+  v0.30.6 and v0.40.26 installs; the two members are byte-identical in the v0.30 releases). An open release claim compares an install's commits
   with these values.
 - **In the session.** A session that compared names the set in `knowledge`:
-  `KnowledgeRef { kind: ReferenceManifest, id: "ollama-official", version: "2026-10-24", sha256 }`.
+  `KnowledgeRef { kind: ReferenceManifest, id: "ollama-official", version: "2027-01-02", sha256 }`.
   The SHA-256 covers the embedded files, `commits.toml` included. A session saved with an earlier
   version of the set is not re-verified by `sigil session render` and `sigil explain`, which say
   so ("note: reference matches and release claims were made with another reference set and are
   not re-verified"). The embedded set's SHA-256 under another id is refused (exit 1).
 - **What a match is.** A match is a comparison with the contents of the official archives. **It is
   not a signature check**, and it does not show who built the files.
-- **Adding a release.** [`scripts/refmanifest/`](../scripts/refmanifest/README.md) describes it: a
+- **Adding a release.** [`scripts/refmanifest/`](../scripts/refmanifest/README.md) says which
+  releases the set covers and how to add one: a
   new manifest, its `commits.toml` entry, a new set version and pinned SHA-256, and a new SIGIL
   version.
 
@@ -579,8 +583,9 @@ database knows one of its names (PR-4c-1). Nothing more is read.
   `libggml.so.0`, `libggml.so.0.13.1`), or a prefix and a suffix around one variant of ASCII
   letters, digits, and `_` (`libggml-cpu-<variant>.so`). There are no regular expressions. A name
   that two entries match names no component. Every regular file of the embedded releases is
-  named by exactly one entry. `ggml-backend/rpc` (`libggml-rpc.so`, upstream ggml's RPC
-  backend) is in none of the embedded releases (v0.30.5–v0.30.7); a policy may deny it. NVIDIA
+  named by exactly one entry, except v0.40.26's 11 license texts and 4 NVIDIA libraries
+  (`libnvJitLink`, `libnvfatbin`, `libnvrtc`, `libnvrtc-builtins`), which no entry names. `ggml-backend/rpc` (`libggml-rpc.so`, upstream ggml's RPC
+  backend) is in none of the embedded releases (v0.30.5–v0.30.7, v0.40.26); a policy may deny it. NVIDIA
   libraries are identified by name and hash only (plan ADR-010): their entries (`cuda-runtime`,
   `cuda/cublas`, `cuda/cublasLt`) say `scan = false`, so a file whose own file name they name is
   never scanned for signatures. A SONAME or a link's name does not count.

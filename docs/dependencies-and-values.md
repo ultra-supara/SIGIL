@@ -30,8 +30,9 @@ leaf was read through that other traversal. Conflicting or missing observations 
 A scanned stable symlink can lead to another collected entry. Both analysis and structural
 validation use those recorded directory/link observations to reach the exact candidate;
 an unrelated search directory cannot justify a compatible ELF. No dependency-triggered
-filesystem read is performed. `$LIB`, `$PLATFORM`, ld.so.cache, hardware-capability selection
-and secure-execution details remain explicit coverage gaps. Mach-O dependencies are declared
+filesystem read is performed. `$LIB` and `$PLATFORM` are explicit gaps. ld.so.cache,
+hardware-capability selection and secure-execution details are limits of the model
+([coverage](#coverage-and-limits)). Mach-O dependencies are declared
 only, and relocatable objects have no runtime dependency search.
 
 Each detailed candidate has a mandatory `DependencySearch` witness in its optional context.
@@ -119,7 +120,9 @@ isn't enumerable.
 
 ## Coverage and limits
 
-`artifacts.dependencies` / `binary.dependencies` cover modeled candidate searches;
+`artifacts.dependencies` / `binary.dependencies` say whether every declared dependency name is
+accounted for; `artifacts.dependency_resolution` / `binary.dependency_resolution` list what
+SIGIL doesn't model about the loader's choice;
 `values.configured` covers supplied-file values and unavailable launch predictions;
 `values.observed` covers requested process value reads. A supplied unit's unexamined effective
 configuration leaves its value check incomplete. An installation inspection without a supplied
@@ -128,6 +131,27 @@ check instead receive `Skipped` coverage at scope `Audit`, leaving the outcome i
 without additional reads. Opt-out environ isn't part of the requested
 observed read set. Outside listener holders are out of scope; a possible runtime with incomplete
 identification remains a gap.
+
+A dependency name is accounted for by a candidate, by a compatible scanned file with that
+SONAME, or by an exact match in a fixed list of host libraries (glibc, the GCC runtime,
+`libcuda.so.1` and `libvulkan.so.1`). Any other name is a gap: `no scanned file provides it`.
+Unreadable or unsupported files, exhausted budgets, and observed processes whose environment or
+working directory couldn't be used are gaps too. A static scan has no process, so it reports the
+missing environment as a limit. In observe mode, `--observe-env` is needed to close the check
+for an installation whose runtime is observed.
+
+The resolution checks are `Partial` for every file with dependencies, and no default policy
+requires them. Each limit of an installation ends with the number of files it applies to. A
+closed `artifacts.dependencies` doesn't say that the host has a library, that its copy is
+genuine, or that the loader selects the scanned file. To keep the result INCOMPLETE for these
+limits, require the check in a policy:
+
+```toml
+[scope]
+extra_required = ["artifacts.dependency_resolution"]
+```
+
+[ADR-020](adr/ADR-020-dependency-completeness.md) records the decision.
 
 The process and candidate limits are recorded in request.budgets. Environment bytes have per
 process and total bounds; value rows and dependency contexts/candidates are also bounded.

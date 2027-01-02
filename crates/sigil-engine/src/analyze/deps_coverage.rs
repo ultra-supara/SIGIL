@@ -3,7 +3,8 @@
 use super::deps::{DependencyState, DepsAnalysis, RequesterDeps};
 use sigil_model::{
     is_binary_root, CheckId, Coverage, CoverageState, FileInstance, Ref, RootId, Session,
-    ARTIFACTS_DEPENDENCIES, BINARY_CONTAINER, BINARY_DEPENDENCIES, INSTALL_ROOT,
+    ARTIFACTS_DEPENDENCIES, ARTIFACTS_DEPENDENCY_RESOLUTION, BINARY_CONTAINER, BINARY_DEPENDENCIES,
+    BINARY_DEPENDENCY_RESOLUTION, INSTALL_ROOT,
 };
 use std::collections::BTreeMap;
 
@@ -46,18 +47,22 @@ pub fn for_install(
     instances: &[FileInstance],
     discovery: &Coverage,
     container: &Coverage,
-) -> Result<Coverage, String> {
+) -> Result<[Coverage; 2], String> {
     let ids: std::collections::BTreeSet<_> = instances
         .iter()
         .filter(|i| i.root.as_str() == INSTALL_ROOT)
         .map(|i| &i.id)
         .collect();
     let mut missing = vec![];
+    let mut limits: BTreeMap<&str, usize> = BTreeMap::new();
     for row in analysis
         .requesters
         .iter()
         .filter(|r| ids.contains(&r.requester))
     {
+        for limit in &row.limits {
+            *limits.entry(limit).or_default() += 1;
+        }
         match row.state {
             DependencyState::Modeled => {
                 missing.extend(row.gaps.iter().map(|g| format!("{}: {g}", row.requester)))
@@ -73,12 +78,32 @@ pub fn for_install(
     } else {
         CoverageState::Partial { missing }
     };
-    Ok(Coverage {
-        check: CheckId::new(ARTIFACTS_DEPENDENCIES).map_err(|e| e.to_string())?,
-        scope: Ref::Root(RootId::new(INSTALL_ROOT).map_err(|e| e.to_string())?),
-        state: combine(&discovery.state, combine(&container.state, derived)),
-        budget: None,
-    })
+    let scope = Ref::Root(RootId::new(INSTALL_ROOT).map_err(|e| e.to_string())?);
+    let state = combine(&discovery.state, combine(&container.state, derived));
+    let resolution = if limits.is_empty() {
+        state.clone()
+    } else {
+        CoverageState::Partial {
+            missing: limits
+                .into_iter()
+                .map(|(limit, files)| format!("{limit} (files: {files})"))
+                .collect(),
+        }
+    };
+    Ok([
+        Coverage {
+            check: CheckId::new(ARTIFACTS_DEPENDENCY_RESOLUTION).map_err(|e| e.to_string())?,
+            scope: scope.clone(),
+            state: resolution,
+            budget: None,
+        },
+        Coverage {
+            check: CheckId::new(ARTIFACTS_DEPENDENCIES).map_err(|e| e.to_string())?,
+            scope,
+            state,
+            budget: None,
+        },
+    ])
 }
 
 pub fn for_binary(analysis: &DepsAnalysis, session: &Session) -> Result<Vec<Coverage>, String> {
@@ -98,26 +123,35 @@ pub fn for_binary(analysis: &DepsAnalysis, session: &Session) -> Result<Vec<Cove
         }
     }
     let check = CheckId::new(BINARY_DEPENDENCIES).map_err(|e| e.to_string())?;
-    session
-        .instances
-        .iter()
-        .filter(|i| is_binary_root(&i.root))
-        .map(|i| {
-            let row = rows
-                .get(&i.id)
-                .ok_or_else(|| format!("{}: no dependency requester result", i.id))?;
-            let scope = Ref::Instance(i.id.clone());
-            let container = containers
-                .get(&i.id)
-                .ok_or_else(|| format!("{}: no binary.container prerequisite", i.id))?;
-            Ok(Coverage {
-                check: check.clone(),
-                scope,
-                state: combine(&container.state, row_state(row)),
+    let resolution_check = CheckId::new(BINARY_DEPENDENCY_RESOLUTION).map_err(|e| e.to_string())?;
+    let mut coverage = vec![];
+    for i in session.instances.iter().filter(|i| is_binary_root(&i.root)) {
+        let row = rows
+            .get(&i.id)
+            .ok_or_else(|| format!("{}: no dependency requester result", i.id))?;
+        let scope = Ref::Instance(i.id.clone());
+        let container = containers
+            .get(&i.id)
+            .ok_or_else(|| format!("{}: no binary.container prerequisite", i.id))?;
+        let state = combine(&container.state, row_state(row));
+        if !row.limits.is_empty() {
+            coverage.push(Coverage {
+                check: resolution_check.clone(),
+                scope: scope.clone(),
+                state: CoverageState::Partial {
+                    missing: row.limits.clone(),
+                },
                 budget: None,
-            })
-        })
-        .collect()
+            });
+        }
+        coverage.push(Coverage {
+            check: check.clone(),
+            scope,
+            state,
+            budget: None,
+        });
+    }
+    Ok(coverage)
 }
 
 #[cfg(test)]
@@ -149,6 +183,7 @@ mod tests {
             requester: sigil_model::InstanceId::new("inst:object.o").unwrap(),
             state: DependencyState::OutOfScope("ET_REL has no runtime dependencies"),
             gaps: vec![],
+            limits: vec![],
         };
         assert!(matches!(row_state(&row), CoverageState::OutOfScope { .. }));
         let row = RequesterDeps {

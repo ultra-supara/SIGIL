@@ -73,7 +73,7 @@ fn a_removed_violation_validates_but_does_not_verify() {
                 "policy violations the policy gives, and the session lacks: \
                  policy:capabilities.deny.posix.process_spawn on {slice}"
             ),
-            "the outcome is PASS + INCOMPLETE, and the policy gives FAIL + INCOMPLETE".to_string(),
+            "the outcome is PASS + COMPLETE, and the policy gives FAIL + COMPLETE".to_string(),
         ])
     );
 }
@@ -115,7 +115,7 @@ fn a_changed_decision_and_another_policy_are_named() {
                 "policy violations the session records otherwise than the policy gives: \
                  policy:capabilities.deny.posix.process_spawn on {slice}"
             ),
-            "the outcome is WARN + INCOMPLETE, and the policy gives FAIL + INCOMPLETE".to_string(),
+            "the outcome is WARN + COMPLETE, and the policy gives FAIL + COMPLETE".to_string(),
         ])
     );
 

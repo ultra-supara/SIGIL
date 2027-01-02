@@ -103,8 +103,18 @@ impl FakeProc {
             ppid: 0,
             ..Proc::default()
         });
+        for family in ["ipv4", "ipv6"] {
+            fs::create_dir_all(fake.path().join("sys/net").join(family)).unwrap();
+        }
         fake.write_tables();
         fake
+    }
+
+    /// Removes what a kernel without IPv6 does not have: `net/tcp6` and `sys/net/ipv6`. Call it
+    /// after the last `listen`, which writes both tables.
+    pub fn remove_ipv6(&self) {
+        fs::remove_file(self.path().join("net/tcp6")).unwrap();
+        fs::remove_dir(self.path().join("sys/net/ipv6")).unwrap();
     }
 
     pub fn path(&self) -> &Path {

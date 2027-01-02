@@ -17,6 +17,7 @@ All reads are under the proc root (`/proc`), and every entry is on the C-6 allow
 | Entry | Why | How |
 |---|---|---|
 | `net/tcp`, `net/tcp6` | The LISTEN rows of SIGIL's own network namespace | read, bounded (16 MiB each) |
+| `sys/net/ipv6`, `sys/net/ipv4` | Whether the kernel has no IPv6, asked only when `net/tcp6` is missing ([below](#a-kernel-without-ipv6)) | `stat` |
 | `self/ns/net` | SIGIL's own network namespace | `readlinkat` |
 | the proc root | The PIDs (PID 1 hidden means `hidepid`) | `getdents64`, bounded (32,768) |
 | `<pid>/comm` | The process name: selects `ollama` candidates and fronting processes | read |
@@ -33,6 +34,27 @@ Magic links (`exe`, `fd/<n>`, `ns/net`, `ns/mnt`) are read with `readlinkat`. On
 followed, by `stat`, for the executable's `dev:ino`; nothing a link leads to is opened. The
 allowlist names the operations each entry allows, so an `open` of `/proc/<pid>/exe` is a C-6
 violation.
+
+## A kernel without IPv6
+
+A kernel without IPv6 has no `net/tcp6`, and then `net/tcp` holds every TCP listener. A missing
+`net/tcp6` alone does not show that, so SIGIL asks for a second sign. It takes IPv6 as absent only
+when all of these hold:
+
+1. Opening `net/tcp6` gives `ENOENT`. Any other error, a table over its budget, and a row that
+   cannot be read are gaps, whatever the next two say.
+2. `sys/net/ipv6` does not exist (`ENOENT`, not another error).
+3. `sys/net/ipv4` exists. It shows that the sysctl tree is there, so that a missing `ipv6` in it
+   counts.
+
+The kernel's IPv6 code creates both `net/tcp6` and `sys/net/ipv6` when it starts. It creates
+neither when it is not built in, not loaded, or turned off at boot (`ipv6.disable=1`), and no IPv6
+socket can be opened then. IPv6 turned off per interface (`net.ipv6.conf.*.disable_ipv6`) keeps
+both, so SIGIL reads `net/tcp6` as usual.
+
+The session records the result as `observation.ipv6_absent: true`, and the Markdown and HTML
+reports say in the Run table that `exposure.binds` rests on `net/tcp` alone. Otherwise the field is
+left out, and the gap names the sign that was not seen. A missing `net/tcp` is always a gap.
 
 ## The runtime
 
@@ -105,6 +127,8 @@ those that were not, and its findings stand.
 | a runtime in another network namespace | `Partial` on it: its sockets are not in SIGIL's table |
 | a runtime whose network namespace cannot be read | `Partial` on it; findings for the listeners it holds in SIGIL's table stand |
 | a runtime recorded without a boot ID (unreadable, or not a UUID) | `Partial` on it: a PID and start time do not identify it across boots; its findings stand |
+| `net/tcp6` missing, and IPv6 not shown to be absent | `Partial` (a gap) |
+| `net/tcp6` missing on a [kernel without IPv6](#a-kernel-without-ipv6) | not a gap; `observation.ipv6_absent` is recorded |
 | a table or list not read completely | `Partial` on it |
 | otherwise | `Complete` on it |
 

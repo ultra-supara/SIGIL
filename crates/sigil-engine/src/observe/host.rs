@@ -13,7 +13,8 @@ use rustix::fs::{Mode as FileMode, OFlags};
 use sigil_model::{Mode, ObservationMeta, Timestamp};
 
 /// The run's `ObservationMeta`, with `finished_at` = `started_at` until the caller sets it.
-/// SIGIL's namespaces are left unset; the observe-mode assembler records the one it reads.
+/// SIGIL's namespaces and `ipv6_absent` are left unset; the observe-mode assembler records what it
+/// reads.
 pub fn meta(mode: Mode, proc_root: &Path, started_at: Timestamp) -> ObservationMeta {
     ObservationMeta {
         finished_at: started_at.clone(),
@@ -31,6 +32,7 @@ pub fn meta(mode: Mode, proc_root: &Path, started_at: Timestamp) -> ObservationM
             .into_owned(),
         net_ns: None,
         mnt_ns: None,
+        ipv6_absent: false,
     }
 }
 

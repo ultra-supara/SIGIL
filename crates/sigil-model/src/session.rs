@@ -182,6 +182,11 @@ pub struct ObservationMeta {
     pub net_ns: Option<u64>,
     /// SIGIL's own mount namespace inode; `None` when not read in this mode.
     pub mnt_ns: Option<u64>,
+    /// The kernel has no IPv6: `/proc/net/tcp6` and `/proc/sys/net/ipv6` do not exist, and
+    /// `/proc/sys/net/ipv4` does. `exposure.binds` then rests on `/proc/net/tcp` alone. Added to
+    /// `sigil-session/1` in #177: false when missing, and written only when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ipv6_absent: bool,
 }
 
 /// Versioned code-evidence contract. Absence retains all legacy semantics.

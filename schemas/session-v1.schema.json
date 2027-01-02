@@ -559,6 +559,10 @@
             {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
             {"type": "null"}
           ]
+        },
+        "ipv6_absent": {
+          "description": "The kernel has no IPv6: /proc/net/tcp6 and /proc/sys/net/ipv6 do not exist, and /proc/sys/net/ipv4 does, so exposure.binds rests on /proc/net/tcp alone. Added to sigil-session/1 in #177: optional on read (missing means false), written only when true.",
+          "type": "boolean"
         }
       }
     },

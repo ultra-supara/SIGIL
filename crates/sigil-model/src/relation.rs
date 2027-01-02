@@ -21,8 +21,13 @@ use crate::id::{
 };
 use crate::text::UntrustedText;
 
+/// Every declared dependency name is accounted for (see [`crate::dependency_accounting`]).
 pub const ARTIFACTS_DEPENDENCIES: &str = "artifacts.dependencies";
 pub const BINARY_DEPENDENCIES: &str = "binary.dependencies";
+/// Which file the loader would select for each name. SIGIL doesn't model every loader stage, so
+/// these stay `Partial` for a dynamically linked file, and list what is not modeled.
+pub const ARTIFACTS_DEPENDENCY_RESOLUTION: &str = "artifacts.dependency_resolution";
+pub const BINARY_DEPENDENCY_RESOLUTION: &str = "binary.dependency_resolution";
 
 /// The exact recorded setting component used by a contextual Candidate.
 /// Entry/component numbers are zero based and checked against indexed source bytes.
