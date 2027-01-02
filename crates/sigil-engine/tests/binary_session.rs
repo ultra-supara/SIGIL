@@ -90,13 +90,7 @@ fn an_elf_and_a_relocatable_object_have_complete_containers_and_explicit_depende
         CoverageState::Complete
     );
     assert_eq!(state(&s, "inst:binary-2/net.o"), CoverageState::Complete);
-    assert_eq!(
-        s.outcome.completeness,
-        Completeness::Incomplete {
-            missing_required: vec![CheckId::new(BINARY_DEPENDENCIES).unwrap()],
-            gaps: vec![],
-        }
-    );
+    assert_eq!(s.outcome.completeness, Completeness::Complete);
     assert_eq!(s.outcome.verdict, Verdict::Pass);
     assert!(s.relations.iter().any(
         |r| matches!(r, Relation::Declares { needed, .. } if needed.as_str() == Some("libc.so.6"))
@@ -265,13 +259,7 @@ fn a_dropped_coverage_entry_would_close_the_check_but_validate_refuses_it() {
     s.coverage
         .retain(|c| c.scope != Ref::Instance(InstanceId::new("inst:binary-2/cut.so").unwrap()));
     let t = s.outcome.policy_time.clone();
-    assert_eq!(
-        outcome(&s, t).completeness,
-        Completeness::Incomplete {
-            missing_required: vec![CheckId::new(BINARY_DEPENDENCIES).unwrap()],
-            gaps: vec![],
-        }
-    );
+    assert_eq!(outcome(&s, t).completeness, Completeness::Complete);
     let errors = s.validate().unwrap_err();
     assert!(
         errors

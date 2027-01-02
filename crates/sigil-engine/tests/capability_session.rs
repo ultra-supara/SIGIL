@@ -106,24 +106,12 @@ fn a_call_of_execve_fails_and_a_call_of_connect_alone_passes() {
         }]
     );
     assert_eq!(s.outcome.verdict, Verdict::Fail);
-    assert_eq!(
-        s.outcome.completeness,
-        Completeness::Incomplete {
-            missing_required: vec![CheckId::new(BINARY_DEPENDENCIES).unwrap()],
-            gaps: vec![],
-        }
-    );
+    assert_eq!(s.outcome.completeness, Completeness::Complete);
 
     let s = inspect("net-plt-gcc.so", true, SPAWN_FAILS);
     assert_eq!(results(&s), (vec![], vec![]));
     assert_eq!(s.outcome.verdict, Verdict::Pass);
-    assert_eq!(
-        s.outcome.completeness,
-        Completeness::Incomplete {
-            missing_required: vec![CheckId::new(BINARY_DEPENDENCIES).unwrap()],
-            gaps: vec![],
-        }
-    );
+    assert_eq!(s.outcome.completeness, Completeness::Complete);
 }
 
 /// Each denied capability is judged on its own: both of spawn.so's calls are violations (in the
@@ -198,7 +186,7 @@ fn an_import_without_a_direct_call_site_is_an_open_question() {
     assert!(matches!(
         &s.outcome.completeness,
         Completeness::Incomplete { missing_required, gaps }
-            if missing_required == &[CheckId::new(BINARY_DEPENDENCIES).unwrap()] && gaps.len() == 1
+            if missing_required.is_empty() && gaps.len() == 1
     ));
 
     // net-addr.so: connect's address is taken; binary.code Partial.
@@ -234,10 +222,7 @@ fn an_import_without_a_direct_call_site_is_an_open_question() {
     else {
         panic!("{:?}", s.outcome.completeness);
     };
-    assert_eq!(
-        missing_required,
-        &[CheckId::new(BINARY_DEPENDENCIES).unwrap()]
-    );
+    assert!(missing_required.is_empty(), "{missing_required:?}");
     assert_eq!(gaps, std::slice::from_ref(&s.open_questions[0].id));
 }
 

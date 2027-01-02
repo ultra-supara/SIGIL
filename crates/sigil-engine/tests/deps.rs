@@ -1,6 +1,8 @@
 //! Recorded snapshot tests and a local fixture install collector regression. No target execution or proc reads.
 //! World elf/link/dir calls explicitly declare observed normal parent proofs; they never create parent FileInstances.
-use sigil_engine::analyze::deps::{self, DependencyState, DepsAnalysis, DepsBudgets, DepsOptions};
+use sigil_engine::analyze::deps::{
+    self, DependencyState, DepsAnalysis, DepsBudgets, DepsOptions, RequesterDeps,
+};
 use sigil_model::*;
 
 struct World {
@@ -311,12 +313,18 @@ fn edges<'a>(
         })
         .collect()
 }
-fn gaps<'a>(a: &'a DepsAnalysis, requester: &str) -> Vec<&'a str> {
+fn row<'a>(a: &'a DepsAnalysis, requester: &str) -> &'a RequesterDeps {
     a.requesters
         .iter()
         .find(|r| r.requester == id(requester))
         .unwrap()
-        .gaps
+}
+fn gaps<'a>(a: &'a DepsAnalysis, requester: &str) -> Vec<&'a str> {
+    row(a, requester).gaps.iter().map(String::as_str).collect()
+}
+fn limits<'a>(a: &'a DepsAnalysis, requester: &str) -> Vec<&'a str> {
+    row(a, requester)
+        .limits
         .iter()
         .map(String::as_str)
         .collect()
@@ -491,7 +499,7 @@ fn initial_environment_is_same_process_and_requires_the_explicit_option() {
             vec![if pid == 10 { v1.clone() } else { v2.clone() }]
         );
     }
-    assert!(gaps(&a, "/scan/bin/app")
+    assert!(limits(&a, "/scan/bin/app")
         .iter()
         .any(|g| g.contains("secure execution")));
 }
@@ -526,7 +534,12 @@ fn relative_and_empty_entries_need_a_known_cwd_in_the_same_mount_namespace() {
     let a = w.run();
     assert!(edges(&a, "/scan/bin/app", "here.so", SearchRule::Runpath).is_empty());
     assert!(edges(&a, "/scan/bin/app", "sub/there.so", SearchRule::DirectPath).is_empty());
-    assert!(gaps(&a, "/scan/bin/app").iter().any(|g| g.contains("cwd")));
+    assert!(gaps(&a, "/scan/bin/app")
+        .iter()
+        .any(|g| g.contains("mount namespace not established")));
+    assert!(limits(&a, "/scan/bin/app")
+        .iter()
+        .any(|l| l.contains("cwd")));
 }
 
 #[test]
@@ -730,8 +743,10 @@ fn unknown_dynamic_tokens_and_resolution_gaps_are_explicit() {
     assert!(a.relations.is_empty());
     let g = gaps(&a, "/scan/app");
     assert!(g.contains(&"dependency token: only ORIGIN is modeled"));
-    assert!(g.iter().any(|g| g.contains("ld.so.cache")));
-    assert!(g.iter().any(|g| g.contains("hardware-capability")));
+    assert!(g.contains(&"dependency lib.so: no scanned file provides it"));
+    let l = limits(&a, "/scan/app");
+    assert!(l.iter().any(|l| l.contains("ld.so.cache")));
+    assert!(l.iter().any(|l| l.contains("hardware-capability")));
 }
 
 #[test]
@@ -872,12 +887,13 @@ fn unused_empty_and_unsupported_raw_attempts_are_charged_without_refunds() {
         assert!(gaps(&a, "/scan/app").contains(&"dependency_search_paths: 2 exceeded"));
         assert!(!gaps(&a, "/scan/app").contains(&"dependency path: component budget exhausted"));
         assert!(!gaps(&a, "/scan/app").contains(&"dependency path: outside collected roots"));
-        let expected = if setting.starts_with(':') {
-            "dependency cwd: no known same-process cwd in observer mount namespace"
+        if setting.starts_with(':') {
+            assert!(limits(&a, "/scan/app").contains(
+                &"dependency cwd: no known same-process cwd in observer mount namespace"
+            ));
         } else {
-            "dependency token: only ORIGIN is modeled"
-        };
-        assert!(gaps(&a, "/scan/app").contains(&expected));
+            assert!(gaps(&a, "/scan/app").contains(&"dependency token: only ORIGIN is modeled"));
+        }
     }
 }
 
@@ -1879,4 +1895,120 @@ fn oversized_owner_and_cwd_report_byte_gap_before_path_work() {
             .iter()
             .any(|g| g.contains("lookup byte limit")));
     }
+}
+
+#[test]
+fn only_a_name_that_nothing_accounts_for_is_a_gap() {
+    let mut w = World::new();
+    w.elf(
+        "/scan/gpu/backend.so",
+        ElfType::Dyn,
+        &["libbase.so.0", "libc.so.6", "libgone.so.1", "libc.so.6.1"],
+        &[],
+        &["$ORIGIN:/build/bin"],
+    );
+    w.elf("/scan/libbase.so.0.1", ElfType::Dyn, &[], &[], &[]);
+    w.facts("/scan/libbase.so.0.1").soname = Some("libbase.so.0".into());
+    let a = w.run();
+    assert_eq!(
+        gaps(&a, "/scan/gpu/backend.so"),
+        [
+            "dependency libc.so.6.1: no scanned file provides it",
+            "dependency libgone.so.1: no scanned file provides it",
+        ]
+    );
+    let l = limits(&a, "/scan/gpu/backend.so");
+    assert!(l.contains(&"dependency libc.so.6: expected from the host, not examined"));
+    assert!(l.contains(&"dependency libbase.so.0: a scanned file has this SONAME, but no modeled search rule reaches it"));
+    assert!(l.contains(&"dependency path: outside collected roots"));
+
+    // The same SONAME for another machine does not provide the name.
+    let other = w
+        .binaries
+        .iter_mut()
+        .find(|b| matches!(&b.container, ContainerFacts::Elf(e) if e.soname.is_some()))
+        .unwrap();
+    let ContainerFacts::Elf(facts) = &mut other.container else {
+        panic!("not ELF")
+    };
+    facts.abi.as_mut().unwrap().machine = 183;
+    assert!(gaps(&w.run(), "/scan/gpu/backend.so")
+        .contains(&"dependency libbase.so.0: no scanned file provides it"));
+}
+
+#[test]
+fn a_scanned_file_with_a_host_library_name_is_a_candidate() {
+    let mut w = World::new();
+    w.elf(
+        "/scan/app",
+        ElfType::Exec,
+        &["libc.so.6"],
+        &[],
+        &["$ORIGIN"],
+    );
+    w.elf("/scan/libc.so.6", ElfType::Dyn, &[], &[], &[]);
+    let a = w.run();
+    assert_eq!(
+        edges(&a, "/scan/app", "libc.so.6", SearchRule::Runpath).len(),
+        1
+    );
+    assert!(!limits(&a, "/scan/app")
+        .iter()
+        .any(|l| l.contains("expected from the host")));
+}
+
+#[test]
+fn an_unread_process_environment_is_a_gap_and_a_static_scan_has_none_to_read() {
+    let mut w = World::new();
+    w.elf("/scan/app", ElfType::Exec, &["libc.so.6"], &[], &[]);
+    assert!(gaps(&w.run(), "/scan/app").is_empty());
+    w.process(10, "/scan/app", Some(7));
+    let options = |observe_env| DepsOptions {
+        observe_env,
+        observer_mnt_ns: Some(7),
+    };
+    let a = w.with(options(false), DepsBudgets::default());
+    assert_eq!(
+        gaps(&a, "/scan/app"),
+        ["dependency LD_LIBRARY_PATH: explicit observation disabled"]
+    );
+    // A directory that the process searches first, and that the scan did not cover.
+    w.value(
+        10,
+        ValueKey::Env("LD_LIBRARY_PATH".into()),
+        TriValue::Known("/elsewhere".into()),
+        ProcessValueRead::InitialEnvironment,
+    );
+    let a = w.with(options(true), DepsBudgets::default());
+    assert_eq!(
+        gaps(&a, "/scan/app"),
+        ["dependency path: outside collected roots"]
+    );
+}
+
+#[test]
+fn a_default_directory_inside_the_root_that_was_not_collected_is_a_limit() {
+    let mut w = World::new();
+    w.roots[0].path = "/usr".into();
+    w.elf("/usr/bin/app", ElfType::Exec, &["libc.so.6"], &[], &[]);
+    let a = w.run();
+    assert!(gaps(&a, "/usr/bin/app").is_empty());
+    assert!(limits(&a, "/usr/bin/app").contains(&"dependency path: unknown ancestor"));
+}
+
+#[test]
+fn a_stopped_search_does_not_report_names_as_missing() {
+    let mut w = World::new();
+    w.elf("/scan/app", ElfType::Exec, &["libgone.so"], &[], &[]);
+    let a = w.with(
+        DepsOptions::default(),
+        DepsBudgets {
+            search_paths: 0,
+            ..DepsBudgets::default()
+        },
+    );
+    assert_eq!(
+        gaps(&a, "/scan/app"),
+        ["dependency_search_paths: 0 exceeded"]
+    );
 }

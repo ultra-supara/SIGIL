@@ -33,8 +33,10 @@ symlink, is one input. For each input, the session records:
   dylibs, RPATHs, and dynamic linker; and its imports, each with its library
   ([below](#mach-o-imports)). A fat file records each architecture slice's offset, size, digest,
   table CPU type/subtype, and alignment.
-- **One `binary.dependencies` coverage entry:** modeled candidate search and its gaps, per input.
-  Mach-O is declared only (`Unsupported`); relocatable objects are `OutOfScope`.
+- **One `binary.dependencies` coverage entry:** whether every declared dependency name is accounted
+  for, per input. Mach-O is declared only (`Unsupported`); relocatable objects are `OutOfScope`.
+- **One `binary.dependency_resolution` coverage entry,** for an ELF with dependencies: the loader
+  stages and host libraries that SIGIL doesn't examine ([coverage](dependencies-and-values.md#coverage-and-limits)).
 - **One `binary.container` coverage entry:** the input's status.
 - **One `binary.identity` coverage entry:** whether every scan the signature database asks for
   was done within its budget ([below](#signatures)).
@@ -59,7 +61,8 @@ Under the default policy, `binary.container`, `binary.identity`, and `binary.dep
 are required. Any entry that does not close makes the result `INCOMPLETE`: `Complete`,
 `NotPresent`, and `OutOfScope` close a check. For example, `binary.identity` is `OutOfScope`
 for a file named as an NVIDIA library ([below](#signatures)). Dependency coverage concerns
-modeled searches within the collected inputs, with unsupported loader stages recorded as gaps.
+the collected inputs: a library that is neither an input nor a known host library is a gap.
+Unsupported loader stages are in `binary.dependency_resolution`, which is not required.
 The same holds for any policy that sets `binary_audit = ["binary"]` or omits the key. Only an explicit
 `binary_audit = []` requires nothing, and the result is then `COMPLETE` whatever the statuses.
 With `--code`, `binary_code_audit` adds `binary.code` the same way, so a run with `--code`
