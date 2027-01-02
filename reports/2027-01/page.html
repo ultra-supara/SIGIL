@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>State of Local AI Audit, January 2027</title>
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a></nav>
+<main>
+<h1>State of Local AI Audit, January 2027</h1>
+<p>On {{date}} we audited a running Ollama v0.40.26 with {{models_n}} models from the public Ollama library. SIGIL's result is <strong>{{verdict}}</strong> and <strong>{{completeness}}</strong>: one warning, and {{checks_open}} of {{checks_n}} required checks still open.</p>
+
+<h2>What we found</h2>
+<ul>
+<li><strong>One model has no license layer.</strong> The download of {{no_license}} includes no license text. This is the one warning. The publisher's <a href="https://huggingface.co/zai-org/GLM-OCR">Hugging Face page</a> lists the license as MIT. We read that page by hand, and SIGIL did not check it.</li>
+<li><strong>A tag from the June 2026 report now holds other files.</strong> In June, <code>gemma3:4b</code> was one 3.34 GB weight file. It is now a 2.50 GB weight file and a separate 0.85 GB vision projector. The other {{june_same_n}} of the {{june_n}} June tags still hold the same files. We compared digests, so we cannot say whether the Gemma weights themselves changed.</li>
+<li><strong>Every blob matches its manifest.</strong> SIGIL hashed {{blobs_n}} blobs ({{blobs_gb}}), and all {{intact_n}} models are intact. This shows that the files are the ones the registry names. It does not show that the models are safe.</li>
+<li><strong>SIGIL cannot confirm the Ollama release on its own.</strong> Its reference hashes end at v0.30.7, and only {{files_matching}} of the {{files}} files of v0.40.26 match one of them.</li>
+<li><strong>Ollama listened on this machine only.</strong> With its default settings, its one listener was {{listeners}}. The check stays open because SIGIL could not read the IPv6 table.</li>
+</ul>
+
+<h2>Every required check</h2>
+<p>The verdict says what the findings require. The completeness says whether SIGIL saw everything that the policy asks for. An open check is not a pass.</p>
+{{checks_table}}
+
+<h2>Models</h2>
+<p>We chose the models by a fixed rule:</p>
+<ol>
+<li>The five tags of the June 2026 report. June chose them for their different licenses. Pulling them again shows which tags changed.</li>
+<li>The five most-pulled other families that <a href="https://ollama.com/library?sort=popular">the Ollama library</a> showed as updated within the last 12 months, at their default tag. We skipped embedding models and default tags over 15 GB, which the audit machine had no room for.</li>
+</ol>
+<p>The sample shows what people commonly download. It does not represent all local models. The <a href="https://github.com/ultra-supara/SIGIL/blob/main/reports/2027-01/library.tsv">library list</a> of that day is stored with the report.</p>
+{{models_table}}
+<p>The texts of {{spdx_n}} models match a known license. {{unmatched}} carry their vendors' own terms, which have no identifier in SIGIL. Read those terms before you use the models.</p>
+
+<h2>The Ollama installation</h2>
+<p>We unpacked the official Linux x86-64 archives of two releases. Both archives match the checksums that Ollama published with them.</p>
+<ul>
+<li><strong>v0.40.26</strong>, the newest version tag on the audit date. SIGIL names {{name_only}} of its {{binaries}} binaries from their names alone, because it holds no reference hashes for them.</li>
+<li><strong>v0.30.7</strong>, the newest release that SIGIL has references for. All {{old_matching}} of its {{old_files}} files match, and SIGIL identifies the release as {{old_release}}.</li>
+</ul>
+
+<h3>What the code can do</h3>
+<p>SIGIL lists the places where a binary calls a sensitive system function directly. A call in the code does not mean that the call ran. The counts are minimums, because SIGIL could not resolve every reference and does not follow calls through a stored address. Ollama needs most of these functions: it serves an HTTP API, loads GPU libraries and reads model files.</p>
+{{caps_table}}
+<p>The counts for <code>bin/ollama</code> cover only its calls to the C library. Most of that program is Go, which makes its own system calls. SIGIL does not analyze those.</p>
+
+<h2>The running server</h2>
+<p>We started <code>ollama serve</code> with its default settings and loaded {{loaded}} on the CPU.</p>
+<ul>
+<li>The API answered with version {{api_version}}.</li>
+<li>The model ran in a separate process, {{runner}}. SIGIL tied {{runner_files}} of the files mapped into it to the installation. They include {{runner_cpu}}, the one CPU backend it loaded.</li>
+<li>Another program on the audit machine listened on <code>0.0.0.0:2024</code>. We did not start it, and SIGIL could not tell which process owns it.</li>
+</ul>
+
+<h2>Does the audit notice faults?</h2>
+<p>We introduced three faults on purpose and ran SIGIL again.</p>
+{{controls_table}}
+<p>The swapped library changes the completeness and not the verdict. A reader who looks only at the verdict would miss it.</p>
+
+<h2>What we did not check</h2>
+<ul>
+<li>What the models answer, and whether their weights are safe or hold a backdoor.</li>
+<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither.</li>
+<li>Known vulnerabilities in Ollama or its libraries.</li>
+<li>GPU use, other operating systems, other processors, and a server that systemd starts.</li>
+</ul>
+
+<h2>What changed since the June 2026 report</h2>
+<p>This report replaces the one of June 2026. June used SIGIL 0.1 and gave all five models a PASS, which meant only that nothing was found. SIGIL now reports open checks next to the verdict. It also inspects the installation, its code and the running processes. Do not compare the two verdicts.</p>
+
+<h2>Reproduce it</h2>
+<pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
+reports/2027-01/audit.sh                                        # as root, about 70 GB of disk
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and this page</pre>
+<p>Tags move, so a later run can pull other files. The stored sessions name every file by its SHA-256.</p>
+<ul>
+<li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">Sessions, summary and scripts</a>. Unpack a session and open it in the <a href="../../viewer/">viewer</a>.</li>
+<li>SIGIL source: <a href="https://github.com/ultra-supara/SIGIL/commit/{{sigil_commit}}"><code>{{sigil_short}}</code></a>, built-in policy. Machine: {{kernel}}.</li>
+<li>Archive SHA-256, v0.40.26: {{sha_current}}</li>
+<li>Archive SHA-256, v0.30.7: {{sha_referenced}}</li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+schema = "sigil-policy/1"
+name = "2027-01-install-only"
+
+# Audits an unpacked release archive alone: there is no model store next to it.
+[scope]
+audit = []
+install_audit = ["runtime_artifacts"]
