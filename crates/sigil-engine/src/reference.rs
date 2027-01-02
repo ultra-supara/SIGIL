@@ -1,5 +1,5 @@
 //! Reference manifests: the per-member contents of official release archives (plan §0.5.1,
-//! §4.4.2; PR-4a). Embedded unchanged as produced in PR-0 (`scripts/refmanifest/`). A match is a
+//! §4.4.2; PR-4a). Embedded unchanged as `scripts/refmanifest/` produced them. A match is a
 //! comparison with those archives' contents, not a signature check. With them, `commits.toml`:
 //! what each release's own files report (PR-4c-2c).
 
@@ -84,6 +84,10 @@ const OFFICIAL: &[(&str, &str)] = &[
         include_str!("../refs/ollama-official/ollama-v0.30.7-linux-amd64.json"),
     ),
     (
+        "ollama-v0.40.26-linux-amd64.json",
+        include_str!("../refs/ollama-official/ollama-v0.40.26-linux-amd64.json"),
+    ),
+    (
         COMMITS,
         include_str!("../refs/ollama-official/commits.toml"),
     ),
@@ -93,7 +97,7 @@ const OFFICIAL: &[(&str, &str)] = &[
 /// error only if the embedded files are malformed, which `tests/refset.rs` rules out.
 pub fn official() -> Result<&'static RefSet, String> {
     static SET: OnceLock<Result<RefSet, String>> = OnceLock::new();
-    SET.get_or_init(|| parse_set("ollama-official", "2026-10-24", OFFICIAL))
+    SET.get_or_init(|| parse_set("ollama-official", "2027-01-02", OFFICIAL))
         .as_ref()
         .map_err(Clone::clone)
 }

@@ -1,0 +1,531 @@
+{
+ "entries": [
+  {
+   "mode": "0o755",
+   "name": "bin/ollama",
+   "sha256": "e9bad463f7d2416b99f744ed01e32062593644e643b0387077eeef7c8729cb5c",
+   "size": 53463664,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/CPP_HTTPLIB_LICENSE",
+   "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b",
+   "size": 1075,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/DLPACK_LICENSE",
+   "sha256": "3e8f6bc39276a586d60c8c5aaece2ff989262181cf2b3d2a128db58f97a9300c",
+   "size": 11345,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/FMT_LICENSE",
+   "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8",
+   "size": 1431,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/GO_LICENSE",
+   "sha256": "29d12ce96373e2e7c470125f2dc4392b7c140dd617b8102c8defe85b6289fbd9",
+   "size": 146072,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/LLAMA_CPP_LICENSE",
+   "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+   "size": 1078,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/LLAMA_CPP_VENDORS_LICENSE",
+   "sha256": "f32f273fecaf4d0311ea1d7f2bd2836ff1c692d21fb3857466954ba68e9af201",
+   "size": 59851,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/MLX_C_LICENSE",
+   "sha256": "44326a4ea062241ae6fc26ee2ec90bdc81af7eb7b9d3966181b733fa69d42057",
+   "size": 1067,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/MLX_LICENSE",
+   "sha256": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+   "size": 1066,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/PICOJSON_LICENSE",
+   "sha256": "52a7da16781b4b899382c9ddfcf059235cdee73e2f45cfd7402c2ae9a2e9d28d",
+   "size": 1414,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/XGRAMMAR_LICENSE",
+   "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "size": 11357,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/XGRAMMAR_NOTICE",
+   "sha256": "769c6907073c65801bfcfe3ce1c0e80bf0ae4e124e2769d4f026c038ad583c0f",
+   "size": 54,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v12",
+   "type": "5"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v12/libcudart.so.12.8.90",
+   "sha256": "c3a75b33af334a3486d197dbd1584a2985183ba4688d237a2be5f2f679329920",
+   "size": 728800,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v12/libggml-cuda.so",
+   "sha256": "1fc73047a614f794ec22ce8c644eead8df6ac6111200bec25a09b93f1eb9146e",
+   "size": 618075408,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v12/libcublas.so.12.8.5.5",
+   "sha256": "18a5df540d156e9aff0363776fefab7884b614f122847b51c3eb1da772048e5c",
+   "size": 116388640,
+   "type": "0"
+  },
+  {
+   "link": "libcublas.so.12.8.5.5",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v12/libcublas.so.12",
+   "type": "2"
+  },
+  {
+   "link": "libcudart.so.12.8.90",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v12/libcudart.so.12",
+   "type": "2"
+  },
+  {
+   "link": "libcublasLt.so.12.8.5.5",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v12/libcublasLt.so.12",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v12/libcublasLt.so.12.8.5.5",
+   "sha256": "974927b9af78cadc0412ea3ab296da791af02c2dd0de5a35b5f0fbb8dc5d0a4d",
+   "size": 751775824,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v13",
+   "type": "5"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libnvfatbin.so.13.0.85",
+   "sha256": "84f3b78e44924a5b811b2ae7c44f6f4cb9c93fedfda1a09633bc92db94ce605c",
+   "size": 2467432,
+   "type": "0"
+  },
+  {
+   "link": "libnvJitLink.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvJitLink.so",
+   "type": "2"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libnvJitLink.so.13.0.88",
+   "sha256": "931347fa77d9fd5511059e04627f122b1ee33e409f22c3273ddddbe065713a3a",
+   "size": 98806736,
+   "type": "0"
+  },
+  {
+   "link": "libnvrtc.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvrtc.so",
+   "type": "2"
+  },
+  {
+   "link": "libnvfatbin.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvfatbin.so",
+   "type": "2"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libnvrtc-builtins.so.13.0.88",
+   "sha256": "91dcd944d01da9c0f08fff5d779db136a47f6d62bdb63bae900d2f481e92c3a2",
+   "size": 4380616,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libcudart.so.13.0.96",
+   "sha256": "96c42e418cec19054186b9429c321603cc190bf26a18104e19408117a2a817b0",
+   "size": 704288,
+   "type": "0"
+  },
+  {
+   "link": "libcudart.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcudart.so",
+   "type": "2"
+  },
+  {
+   "link": "libnvrtc-builtins.so.13.0.88",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvrtc-builtins.so.13.0",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/cuda_v13/libggml-cuda.so",
+   "sha256": "7b9d626af2b005bea1ee5b9db9f4ffdfa648468d0b9e9acbdafb0977fd95c84c",
+   "size": 354849904,
+   "type": "0"
+  },
+  {
+   "link": "libnvfatbin.so.13.0.85",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvfatbin.so.13",
+   "type": "2"
+  },
+  {
+   "link": "libnvrtc-builtins.so.13.0",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvrtc-builtins.so",
+   "type": "2"
+  },
+  {
+   "link": "libcublasLt.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcublasLt.so",
+   "type": "2"
+  },
+  {
+   "link": "./libcublasLt.so.13.1.1.3",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcublasLt.so.13",
+   "type": "2"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libcublasLt.so.13.1.1.3",
+   "sha256": "1489aeb75d55ee55782798343ac66f57771d561cc1fe1e0491568deefa0e6515",
+   "size": 541607888,
+   "type": "0"
+  },
+  {
+   "link": "libnvJitLink.so.13.0.88",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvJitLink.so.13",
+   "type": "2"
+  },
+  {
+   "link": "libcudart.so.13.0.96",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcudart.so.13",
+   "type": "2"
+  },
+  {
+   "link": "libnvrtc.so.13.0.88",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libnvrtc.so.13",
+   "type": "2"
+  },
+  {
+   "link": "libcublas.so.13",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcublas.so",
+   "type": "2"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libnvrtc.so.13.0.88",
+   "sha256": "a49e67e8e74590f1e98de55c39c6287efd3f59e3c3797464d7bbe0fe01349b11",
+   "size": 109338064,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/cuda_v13/libcublas.so.13.1.1.3",
+   "sha256": "25cde432108543626df85d887c730bf2cab96803ca16f9654e4abc8d2b45833e",
+   "size": 54177976,
+   "type": "0"
+  },
+  {
+   "link": "./libcublas.so.13.1.1.3",
+   "mode": "0o777",
+   "name": "lib/ollama/cuda_v13/libcublas.so.13",
+   "type": "2"
+  },
+  {
+   "link": "libggml-base.so.1",
+   "mode": "0o777",
+   "name": "lib/ollama/libggml-base.so",
+   "type": "2"
+  },
+  {
+   "link": "libggml-base.so.1.3.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libggml-base.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libggml-base.so.1.3.0",
+   "sha256": "fb36eb8121c860ce3abcb6491da91aeb4f6f6d0fcbf70c948f37d13b0830f20f",
+   "size": 874480,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-alderlake.so",
+   "sha256": "3fe4d3475ef890226ac41d5b4c68d30cc44403ea90e5626ae10d71a0415a1fcf",
+   "size": 1390952,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-cannonlake.so",
+   "sha256": "f0bbcab7e72fdc8c813da1731943838b02695572165262b2f226e5df3c618542",
+   "size": 1583464,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-cascadelake.so",
+   "sha256": "61bcae28bcde6f789f938357d8632ba6e1150e6072e991b9f5732920e6de6bdd",
+   "size": 1595752,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-cooperlake.so",
+   "sha256": "fde00ceecee6a0957ba216dfb3ca91fd497d042ba4e7513346ecf2ee1d4ff6b7",
+   "size": 1595752,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-haswell.so",
+   "sha256": "f324e75dc3fc8ced7ae77059d887ecc8c3b5a518ed6a71b293538c3739d8320b",
+   "size": 1399144,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-icelake.so",
+   "sha256": "5900175e464db33488346e157af35a10a8526493998fcca7025fca7df0b5f489",
+   "size": 1595752,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-ivybridge.so",
+   "sha256": "646532f165a56521400729b1eca32ef6452fe9a327ef0a9ce7e0cd8c97ea3be4",
+   "size": 1321448,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-piledriver.so",
+   "sha256": "f626d4cacff55edeb7d4b0369c6e7b324e2461287c63cdec58fafc930ae8064e",
+   "size": 1317352,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-sandybridge.so",
+   "sha256": "9bb8b7d96d5ec999c99f99ea3be2d7903053aee51c2317112390f98308482d4a",
+   "size": 1296872,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-sapphirerapids.so",
+   "sha256": "17451eb7983e6bbf63954bd266b92bada2505e9abbc13b879887b6ca28f97c5b",
+   "size": 1845920,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-skylakex.so",
+   "sha256": "ad75fc7a41c0f48af9c79e520e20e4829834da4ba97a64fd368bb01c9decdd99",
+   "size": 1583464,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-sse42.so",
+   "sha256": "e0c4ed4bcf7d9a0aa2282c59e346123903e3718148820a61b10c6c85b8ebdc8c",
+   "size": 993800,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-x64.so",
+   "sha256": "d63da7a6ce93ab9abf44626ee4dd8d818ba505f579962026b9090f2ade7de1d0",
+   "size": 993832,
+   "type": "0"
+  },
+  {
+   "mode": "0o644",
+   "name": "lib/ollama/libggml-cpu-zen4.so",
+   "sha256": "0cdcb1eb74030db6934480a236c7a320a6f9a882fb2b51b7e6c1bd54377facfd",
+   "size": 1595752,
+   "type": "0"
+  },
+  {
+   "link": "libggml.so.1",
+   "mode": "0o777",
+   "name": "lib/ollama/libggml.so",
+   "type": "2"
+  },
+  {
+   "link": "libggml.so.1.3.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libggml.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libggml.so.1.3.0",
+   "sha256": "a135a60c29f073d70bf6bb7c066d4a673d71258e792ef1ca427ef3f959e814ff",
+   "size": 220784,
+   "type": "0"
+  },
+  {
+   "link": "libgomp.so.1.0.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libgomp.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libgomp.so.1.0.0",
+   "sha256": "e985bcbb6b444c2c472de70c331ab101e6de860affa3a20d1d1aecd06d9242e8",
+   "size": 235072,
+   "type": "0"
+  },
+  {
+   "link": "libllama-common.so.1",
+   "mode": "0o777",
+   "name": "lib/ollama/libllama-common.so",
+   "type": "2"
+  },
+  {
+   "link": "libllama-common.so.1.2.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libllama-common.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libllama-common.so.1.2.0",
+   "sha256": "8825515b91ef75a014039b92a014753af26c351573dadc0fb99ac61b922e8049",
+   "size": 5411448,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libllama-quantize-impl.so",
+   "sha256": "2014ee4f58acc962fdee5b8f348b5fed68eab1e721adb200519138dda7355e19",
+   "size": 109672,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libllama-server-impl.so",
+   "sha256": "4d60bd951e2f0918395d643ebdfbe2a9817d8c43f4d1be174c45d4e6963b05fd",
+   "size": 4144272,
+   "type": "0"
+  },
+  {
+   "link": "libllama.so.1",
+   "mode": "0o777",
+   "name": "lib/ollama/libllama.so",
+   "type": "2"
+  },
+  {
+   "link": "libllama.so.1.2.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libllama.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libllama.so.1.2.0",
+   "sha256": "34bf9cb20ffdfaf4a091450c971b1a895121d118f275cd1c79723247c96e15f8",
+   "size": 5630520,
+   "type": "0"
+  },
+  {
+   "link": "libmtmd.so.1",
+   "mode": "0o777",
+   "name": "lib/ollama/libmtmd.so",
+   "type": "2"
+  },
+  {
+   "link": "libmtmd.so.1.2.0",
+   "mode": "0o777",
+   "name": "lib/ollama/libmtmd.so.1",
+   "type": "2"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/libmtmd.so.1.2.0",
+   "sha256": "c96398189bab1e5c90a763cdf4b976ed104ccf12d34140a2e573877dd1c52eda",
+   "size": 3141704,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/llama-quantize",
+   "sha256": "b90e5578feb869166208abfaaac23280d0746dd561312a92d39bf5280977a950",
+   "size": 15096,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/llama-server",
+   "sha256": "233365c647e462fa783d479565ce0e08c81654503b8024cb607f51b696ea9a81",
+   "size": 15096,
+   "type": "0"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/vulkan",
+   "type": "5"
+  },
+  {
+   "mode": "0o755",
+   "name": "lib/ollama/vulkan/libggml-vulkan.so",
+   "sha256": "8baca09cc712608190cf6dacdab6e5afeb643d9c4d217ea674b87af2b275c3b7",
+   "size": 12476904,
+   "type": "0"
+  }
+ ],
+ "tag": "v0.40.26"
+}
