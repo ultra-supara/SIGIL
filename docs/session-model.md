@@ -1025,6 +1025,7 @@ Some are always written; empty lists and optional `None` additions may be omitte
 | `binaries[].container.MachO.little_endian` | #48 M3-A | `None` (byte order not recorded) |
 | `code[].call_sites[].args_layout` | #48 M3-A | `None` (legacy argument layout) |
 | `code[].call_sites[].target.Import.macho_import` | #48 M3-A | `None` (no Mach-O call witness) |
+| `observation.ipv6_absent` | #177 | `false` (IPv6 not found absent) |
 
 The schema leaves these backward-compatible additions out of `required`. New definitions
 have their own required fields: `DependencyContext.search` is mandatory in both the schema
@@ -1032,7 +1033,8 @@ and serde when the new context object is present.
 The five PR-4d-3 optional outer fields all default to `None` and are omitted when `None`.
 
 `reference_matches`, `binaries`, an ELF's `returns`, and a Mach-O's `imports` are written only
-when they have entries. The new optional outer fields are written only when present; legacy
+when they have entries. `observation.ipv6_absent` is written only when true, so an earlier SIGIL
+refuses only a session from a kernel without IPv6. The new optional outer fields are written only when present; legacy
 missing fields do not become fabricated evidence on read.
 
 The schema is **backward compatible, not forward compatible.**
