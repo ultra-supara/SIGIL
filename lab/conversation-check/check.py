@@ -59,7 +59,11 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 
 def llama31(messages, date):
-    """Llama 3.1 to 3.3, without tools: a system message always comes first, and starts with two dates."""
+    """Llama 3.1 to 3.3, without tools: a system message always comes first, and starts with two dates.
+
+    The official templates also trim each message. llama.cpp's trim removes what str.strip() does.
+    """
+    messages = [{**m, "text": m["text"].strip()} for m in messages]
     day = datetime.date.fromisoformat(date)
     dates = ("\n\nCutting Knowledge Date: December 2023\n"
              f"Today Date: {day.day:02} {MONTHS[day.month - 1]} {day.year}\n\n")

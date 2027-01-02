@@ -71,7 +71,7 @@ template. You choose it with `--format`:
 | Format | Frame |
 |---|---|
 | `llama3` (default) | A header and an end token around each message |
-| `llama3.1` | The same, after a system message that always starts with `Cutting Knowledge Date: December 2023` and `Today Date:` with the day of the turn. Any other text there is a `mismatch` |
+| `llama3.1` | The same, after a system message that always starts with `Cutting Knowledge Date: December 2023` and `Today Date:` with the day of the turn. Any other text there is a `mismatch`. White space at the start and end of each message is removed, as the official templates do |
 
 ### Recording format `sigil-lab-recording/1`
 
@@ -106,8 +106,8 @@ Otherwise a message could end itself and add another one under a different role,
 - One pinned llama.cpp revision, because the hook reads a private type. One slot, text only, no
   speculative decoding, no GPU.
 - Llama 3 formats only, without tools. Models without the Llama 3 control tokens are refused.
-- Text must be equal. The official Llama 3.1 to 3.3 templates trim messages, so one that starts or
-  ends with white space is a `mismatch`.
+- Text must be equal, except for the trimming in `llama3.1`. That format expects it, so a modified
+  Llama 3.1 template that keeps the white space gives a `mismatch` for such a message.
 - Tried with random weights only, not yet with a trained model.
 - The last message must not come from the assistant, because `llama-server` continues such a message
   instead of answering it.

@@ -133,6 +133,15 @@ class Llama31(unittest.TestCase):
         result = self.check(self.preamble(), [*TALK[:2], message("", "user", "case A")])
         self.assertEqual((result.result, result.message), ("mismatch", "m3"))
 
+    def test_white_space_around_a_message_is_trimmed(self):
+        talk = [message("s", "system", "\n Be brief. "), message("m1", "user", "\u3000 case  A\n\n")]
+        self.assertEqual(self.check(self.preamble(more="Be brief."), [message("", "user", "case  A")], talk).result,
+                         "match")
+        for text in ("case A", "ase  A", "case  ", "case  A!", "case  A\n\n", ""):
+            with self.subTest(text=text):
+                result = self.check(self.preamble(more="Be brief."), [message("", "user", text)], talk)
+                self.assertEqual((result.result, result.message), ("mismatch", "m1"))
+
     def test_turn_over_midnight(self):
         dates = ("2027-01-01", "2027-01-02")
         for day in ("01 Jan 2027", "02 Jan 2027"):
