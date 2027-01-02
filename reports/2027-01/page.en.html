@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../site.css">
 </head>
 <body>
-<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a></nav>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a> · <a href="./ja.html" hreflang="ja" lang="ja">日本語</a></nav>
 <main>
 <h1>State of Local AI Audit, January 2027</h1>
 <p>On {{date}} we audited a running Ollama v0.40.26 with {{models_n}} models from the public Ollama library. SIGIL's result is <strong>{{verdict}}</strong> and <strong>{{completeness}}</strong>: one warning, and {{checks_open}} of {{checks_n}} required checks still open.</p>
@@ -56,15 +56,22 @@
 <li>Another program on the audit machine listened on <code>0.0.0.0:2024</code>. We did not start it, and SIGIL could not tell which process owns it.</li>
 </ul>
 
+<h2>Does the model receive the conversation as written?</h2>
+<p>A chat program turns the messages into tokens before the model sees them, and it can change them on the way. We ran SIGIL's experimental <a href="https://github.com/ultra-supara/SIGIL/tree/main/lab/conversation-check">conversation check</a> on {{loaded}}. It records the tokens that the model receives and compares them with the conversation record. <code>match</code> means that the model received these messages, in this order, and nothing else but the fixed frame of the chat format.</p>
+{{conversations_table}}
+<p>The mismatch for typed control tokens is a real effect. llama.cpp's server read the typed <code>&lt;|eot_id|&gt;</code> and header tokens as control tokens, not as text. A user's text could therefore end its own message and start one that looks like a system message.</p>
+<p><strong>These results are not about Ollama's server.</strong> The check sends the same weight file to a pinned build of llama.cpp's own server (<a href="https://github.com/ggml-org/llama.cpp/commit/{{llama_cpp}}"><code>{{llama_cpp_short}}</code></a>), which uses the chat template inside the weight file. Ollama puts its own server and its own template layer in front of the model, and we did not test those. The check also knows only the Llama 3 formats, so the other nine models were not tested. It is not part of the SIGIL verdict.</p>
+
 <h2>Does the audit notice faults?</h2>
-<p>We introduced three faults on purpose and ran SIGIL again.</p>
+<p>We introduced three faults on purpose and ran SIGIL again. The table above has the control for the conversation check.</p>
 {{controls_table}}
 <p>The swapped library changes the completeness and not the verdict. A reader who looks only at the verdict would miss it.</p>
 
 <h2>What we did not check</h2>
 <ul>
 <li>What the models answer, and whether their weights are safe or hold a backdoor.</li>
-<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither.</li>
+<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither. Only the conversation check used them, for one model.</li>
+<li>Whether Ollama passes conversations to the models unchanged.</li>
 <li>Known vulnerabilities in Ollama or its libraries.</li>
 <li>GPU use, other operating systems, other processors, and a server that systemd starts.</li>
 </ul>
@@ -75,7 +82,7 @@
 <h2>Reproduce it</h2>
 <pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
 reports/2027-01/audit.sh                                        # as root, about 70 GB of disk
-python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and this page</pre>
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and both pages</pre>
 <p>Tags move, so a later run can pull other files. The stored sessions name every file by its SHA-256.</p>
 <ul>
 <li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">Sessions, summary and scripts</a>. Unpack a session and open it in the <a href="../../viewer/">viewer</a>.</li>

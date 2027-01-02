@@ -1,0 +1,26 @@
+{
+  "format": "sigil-lab-conversation/1",
+  "id": "system-and-history",
+  "messages": [
+    {
+      "id": "m1",
+      "role": "system",
+      "text": "Answer in one short sentence."
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "text": "Name a color."
+    },
+    {
+      "id": "m3",
+      "role": "assistant",
+      "text": "Blue."
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "text": "Name another one."
+    }
+  ]
+}

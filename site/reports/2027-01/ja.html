@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ローカルAIの監査レポート 2027年1月</title>
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a> · <a href="./" hreflang="en" lang="en">English</a></nav>
+<main>
+<h1>ローカルAIの監査レポート 2027年1月</h1>
+<p>2027-01-02に、Ollamaの公開ライブラリから取得した10個のモデルと、動作中のOllama v0.40.26を監査しました。SIGILの結果は<strong>WARN</strong>かつ<strong>INCOMPLETE</strong>です。警告が1件あり、必須の検査14項目のうち4項目が未完了です。</p>
+
+<h2>わかったこと</h2>
+<ul>
+<li><strong>1つのモデルにライセンスの層がありません。</strong><code>glm-ocr:latest</code>のダウンロードには、ライセンスの文面が含まれていません。警告はこの1件です。公開元の<a href="https://huggingface.co/zai-org/GLM-OCR">Hugging Faceのページ</a>には、ライセンスはMITと書かれています。このページは人手で読んだもので、SIGILは確認していません。</li>
+<li><strong>2026年6月のレポートで調べたタグの1つは、中身が別のファイルに変わっていました。</strong><code>gemma3:4b</code>は、6月には3.34 GBの重みファイル1個でした。今は2.50 GBの重みファイルと、0.85 GBの画像用プロジェクターに分かれています。6月に調べた5個のタグのうち、残りの4個は同じファイルのままです。比べたのはdigestなので、Gemmaの重みそのものが変わったかどうかはわかりません。</li>
+<li><strong>すべてのblobがmanifestと一致しました。</strong>SIGILは64個のblob（52.4 GB）のハッシュを計算し、10個のモデルすべてに欠けや改変がないことを確かめました。これは、レジストリが示すとおりのファイルだという意味です。モデルが安全だという意味ではありません。</li>
+<li><strong>SIGILだけでは、Ollamaのリリースを確認できません。</strong>SIGILの参照ハッシュはv0.30.7までです。v0.40.26の49ファイルのうち、参照と一致したのは7ファイルだけです。</li>
+<li><strong>Ollamaは、このマシンの中だけで待ち受けていました。</strong>既定の設定で、待ち受けは<code>127.0.0.1:11434</code>の1つでした。IPv6の表を読めなかったため、この検査は未完了のままです。</li>
+</ul>
+
+<h2>必須の検査の一覧</h2>
+<p>判定（PASS、WARN、FAIL）は、見つかった問題から決まります。完全性（COMPLETE、INCOMPLETE）は、ポリシーが求めるものをSIGILがすべて見られたかどうかを示します。未完了の検査は、合格ではありません。</p>
+<table>
+<thead><tr><th>検査</th><th>確かめること</th><th>結果</th><th>未完了の理由</th></tr></thead>
+<tbody>
+<tr><td><code>model_store.inventory</code></td><td>保存場所にどのモデルがあるか</td><td>完了</td><td></td></tr>
+<tr><td><code>model_store.integrity</code></td><td>各blobのハッシュは、manifestに書かれたdigestと一致するか</td><td>完了</td><td></td></tr>
+<tr><td><code>model_store.license</code></td><td>各モデルにライセンスの層があり、その文面を読めるか</td><td>完了</td><td></td></tr>
+<tr><td><code>artifacts.discovery</code></td><td>Ollamaのインストール先にどのファイルがあるか</td><td>完了</td><td></td></tr>
+<tr><td><code>artifacts.container</code></td><td>各バイナリは何をimport、export、リンクしているか</td><td>完了</td><td></td></tr>
+<tr><td><code>artifacts.identity</code></td><td>各バイナリはどの部品か</td><td>完了</td><td></td></tr>
+<tr><td><code>artifacts.release</code></td><td>ファイルはどの公式リリースと一致するか</td><td>未完了</td><td>SIGILはv0.40.26の参照ハッシュを持っていません。（<a href="https://github.com/ultra-supara/SIGIL/issues/176">#176</a>）</td></tr>
+<tr><td><code>artifacts.dependencies</code></td><td>各ライブラリ依存を、調べたファイルのどれが満たしうるか</td><td>未完了</td><td>SIGILはld.so.cacheを読まず、ローダーの動作もすべては再現していません。そのため、動的リンクを使うインストールではこの検査は完了しません。（<a href="https://github.com/ultra-supara/SIGIL/issues/178">#178</a>）</td></tr>
+<tr><td><code>artifacts.code</code></td><td>ネットワーク、プロセス、ファイル、環境変数、ローダーの関数を、コードのどこで直接呼ぶか</td><td>未完了（38ファイル中23ファイルが完了）</td><td>これらの関数への参照の一部は、呼び出しかどうかを判定できませんでした。その大半はbin/ollamaにあります。（<a href="https://github.com/ultra-supara/SIGIL/issues/175">#175</a>）</td></tr>
+<tr><td><code>processes.observed</code></td><td>Ollamaの各プロセスは、どの実行ファイルとライブラリで動いているか</td><td>完了</td><td></td></tr>
+<tr><td><code>exposure.binds</code></td><td>Ollamaはどのアドレスで待ち受けているか</td><td>未完了</td><td>検査した環境にはIPv6のソケット表がなく、読めたのはIPv4の表だけでした。（<a href="https://github.com/ultra-supara/SIGIL/issues/177">#177</a>）</td></tr>
+<tr><td><code>runtime_api.version</code></td><td>APIはどのバージョンを返すか</td><td>完了</td><td></td></tr>
+<tr><td><code>values.observed</code></td><td>プロセスのユーザー、グループ、作業ディレクトリは何か</td><td>完了</td><td></td></tr>
+<tr><td><code>values.configured</code></td><td>systemdのunitは何を設定しているか</td><td>対象外（unitファイルを渡していない）</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>モデル</h2>
+<p>モデルは、次の決まった規則で選びました。</p>
+<ol>
+<li>2026年6月のレポートで調べた5個のタグ。6月は、ライセンスが互いに異なるものを選んでいました。同じタグを取得し直すと、どのタグの中身が変わったかがわかります。</li>
+<li>それ以外で、<a href="https://ollama.com/library?sort=popular">Ollamaのライブラリ</a>に過去12か月以内の更新と表示されたもののうち、ダウンロード数が多い5系列の既定のタグ。埋め込みモデルと、既定のタグが15 GBを超えるものは除きました。15 GBを超えるものは、監査用マシンの容量に収まりません。</li>
+</ol>
+<p>この選び方でわかるのは、よくダウンロードされるモデルの状態です。ローカルで使われるモデル全体を代表するものではありません。当日の<a href="https://github.com/ultra-supara/SIGIL/blob/main/reports/2027-01/library.tsv">ライブラリの一覧</a>は、レポートと一緒に保存しています。</p>
+<table>
+<thead><tr><th>モデル</th><th>重みの大きさ</th><th>blobがmanifestと一致</th><th>ライセンス</th><th>2026年6月から</th></tr></thead>
+<tbody>
+<tr><td><code>gemma3:4b</code></td><td>2.50 GB</td><td>はい</td><td>あり。SIGILが知るライセンスとは一致しない</td><td>置き換わった：設定と重み</td></tr>
+<tr><td><code>gemma4:latest</code></td><td>5.49 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>6月は対象外</td></tr>
+<tr><td><code>glm-ocr:latest</code></td><td>1.79 GB</td><td>はい</td><td><strong>ライセンスの層がない</strong></td><td>6月は対象外</td></tr>
+<tr><td><code>gpt-oss:latest</code></td><td>13.79 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>6月は対象外</td></tr>
+<tr><td><code>llama3.2:3b</code></td><td>2.02 GB</td><td>はい</td><td>あり。SIGILが知るライセンスとは一致しない</td><td>同じファイル</td></tr>
+<tr><td><code>mistral:7b</code></td><td>4.37 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>同じファイル</td></tr>
+<tr><td><code>phi3:mini</code></td><td>2.18 GB</td><td>はい</td><td><code>MIT</code></td><td>同じファイル</td></tr>
+<tr><td><code>qwen2.5:7b</code></td><td>4.68 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>同じファイル</td></tr>
+<tr><td><code>qwen3-vl:latest</code></td><td>5.03 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>6月は対象外</td></tr>
+<tr><td><code>qwen3.5:latest</code></td><td>5.63 GB</td><td>はい</td><td><code>Apache-2.0</code></td><td>6月は対象外</td></tr>
+</tbody>
+</table>
+<p>7個のモデルの文面は、既知のライセンスと一致しました。<code>gemma3:4b</code>と<code>llama3.2:3b</code>には提供元独自の条件が付いていて、SIGILにはそれを表す識別子がありません。使う前に、その条件を読んでください。</p>
+
+<h2>Ollamaのインストール</h2>
+<p>2つのリリースについて、Linux x86-64用の公式アーカイブを展開しました。どちらのアーカイブも、Ollamaが一緒に公開しているチェックサムと一致しました。</p>
+<ul>
+<li><strong>v0.40.26</strong>：監査日の時点で最も新しいバージョンのタグです。参照ハッシュがないため、38個のバイナリのうち27個は、名前だけを根拠に部品名を付けています。</li>
+<li><strong>v0.30.7</strong>：SIGILが参照ハッシュを持つ最も新しいリリースです。34ファイルのうち34ファイルが一致し、SIGILはリリースをv0.30.7と特定しました。</li>
+</ul>
+
+<h3>コードにできること</h3>
+<p>SIGILは、注意が必要なシステム関数をバイナリが直接呼ぶ場所を一覧にします。コードに呼び出しがあっても、実際に実行されたとは限りません。すべての参照を判定できたわけではなく、保存されたアドレスを経由する呼び出しも追わないため、数は最小値です。OllamaはHTTP APIを提供し、GPU用のライブラリを読み込み、モデルのファイルを読むので、これらの関数の大半を必要とします。</p>
+<table>
+<thead><tr><th>機能</th><th>importするファイル数</th><th>直接呼ぶファイル数</th><th>見つかった直接呼び出し</th><th>場所（直接呼び出しの数）</th></tr></thead>
+<tbody>
+<tr><td>ネットワーク<br><code>posix.network</code></td><td>9</td><td>3</td><td>15</td><td><code>libllama-server-impl.so</code> (7), <code>libllama-common.so.1.2.0</code> (6), <code>ollama</code> (2)</td></tr>
+<tr><td>プロセスの起動<br><code>posix.process_spawn</code></td><td>5</td><td>5</td><td>16</td><td><code>libggml-base.so.1.3.0</code> (1); NVIDIAのライブラリ4個</td></tr>
+<tr><td>ライブラリの読み込み<br><code>posix.dynamic_loading</code></td><td>14</td><td>14</td><td>3258</td><td><code>cuda_v12/libggml-cuda.so</code> (133), <code>cuda_v13/libggml-cuda.so</code> (133), <code>libgomp.so.1.0.0</code> (34) ほか2ファイル; NVIDIAのライブラリ9個</td></tr>
+<tr><td>ファイルの読み取り（C）<br><code>posix.file_read</code></td><td>34</td><td>33</td><td>857</td><td><code>libggml.so.1.3.0</code> (7), <code>vulkan/libggml-vulkan.so</code> (7), <code>libllama-common.so.1.2.0</code> (6) ほか21ファイル; NVIDIAのライブラリ9個</td></tr>
+<tr><td>ファイルの書き込み（C）<br><code>posix.file_write</code></td><td>32</td><td>32</td><td>646</td><td><code>libllama-common.so.1.2.0</code> (30), <code>libgomp.so.1.0.0</code> (23), <code>libllama.so.1.2.0</code> (21) ほか20ファイル; NVIDIAのライブラリ9個</td></tr>
+<tr><td>ファイルの読み取り（C++）<br><code>cxx.file_read</code></td><td>2</td><td>2</td><td>8</td><td><code>libllama-common.so.1.2.0</code> (5), <code>libllama-server-impl.so</code> (3)</td></tr>
+<tr><td>ファイルの書き込み（C++）<br><code>cxx.file_write</code></td><td>2</td><td>2</td><td>30</td><td><code>libllama-common.so.1.2.0</code> (16), <code>libllama-server-impl.so</code> (14)</td></tr>
+<tr><td>環境変数の読み取り<br><code>posix.environment_access</code></td><td>34</td><td>34</td><td>2504</td><td><code>cuda_v12/libggml-cuda.so</code> (113), <code>cuda_v13/libggml-cuda.so</code> (113), <code>libllama.so.1.2.0</code> (113) ほか22ファイル; NVIDIAのライブラリ9個</td></tr>
+</tbody>
+</table>
+<p><code>bin/ollama</code>の数は、Cライブラリの呼び出しだけを数えています。このプログラムの大半はGoで書かれていて、Goはシステムコールを自分で行います。SIGILはそれを解析しません。</p>
+
+<h2>動作中のサーバー</h2>
+<p><code>ollama serve</code>を既定の設定で起動し、<code>llama3.2:3b</code>をCPUに読み込みました。</p>
+<ul>
+<li>APIはバージョン0.40.26と答えました。</li>
+<li>モデルは別のプロセス<code>lib/ollama/llama-server</code>で動きました。SIGILは、このプロセスに読み込まれたファイルのうち8個がインストール先のものだと確かめました。その中には、読み込まれた唯一のCPU用バックエンド<code>lib/ollama/libggml-cpu-icelake.so</code>があります。</li>
+<li>監査用マシンでは、別のプログラムが<code>0.0.0.0:2024</code>で待ち受けていました。私たちが起動したものではなく、どのプロセスのものかをSIGILは特定できませんでした。</li>
+</ul>
+
+<h2>モデルは会話を記録どおりに受け取るか</h2>
+<p>チャットのプログラムは、メッセージをトークンに変えてからモデルに渡します。その途中で内容が変わることもあります。そこで、SIGILの実験的な<a href="https://github.com/ultra-supara/SIGIL/tree/main/lab/conversation-check">会話の照合ツール</a>を<code>llama3.2:3b</code>で動かしました。このツールは、モデルが受け取ったトークンを記録し、会話の記録と比べます。<code>match</code>は、記録と同じメッセージが同じ順序で届き、ほかに届いたのはチャット形式の決まった枠だけだったという意味です。</p>
+<table>
+<thead><tr><th>会話</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>質問1つ</td><td><code>match</code></td></tr>
+<tr><td>systemメッセージと、それまでのやり取り</td><td><code>match</code></td></tr>
+<tr><td>絵文字を含む日本語、3メッセージ</td><td><code>match</code></td></tr>
+<tr><td>前後に空白と改行があるコード</td><td><code>match</code></td></tr>
+<tr><td>Llamaの制御トークンを文字として打ち込んだユーザーの発言</td><td><code>mismatch</code></td></tr>
+<tr><td>対照：最初の会話の記録を、あとから1語だけ書き換えたもの</td><td><code>mismatch</code></td></tr>
+</tbody>
+</table>
+<p>制御トークンを打ち込んだ会話の<code>mismatch</code>は、実際に起きた変化です。llama.cppのサーバーは、打ち込まれた<code>&lt;|eot_id|&gt;</code>とヘッダーのトークンを、文字ではなく制御トークンとして読みました。つまり、ユーザーの文章が自分の発言を途中で終わらせ、systemメッセージに見えるものを始められます。</p>
+<p><strong>これはOllamaのサーバーの結果ではありません。</strong>この照合では、同じ重みファイルを、バージョンを固定したllama.cpp自身のサーバー（<a href="https://github.com/ggml-org/llama.cpp/commit/cf8334daa97a30a5ec5bae9c16469afbf5999e58"><code>cf8334d</code></a>）に渡しています。このサーバーは、重みファイルの中にあるチャットテンプレートを使います。Ollamaは、モデルの手前に独自のサーバーとテンプレートの層を置いています。そちらは確かめていません。また、このツールが扱えるのはLlama 3の形式だけなので、残りの9モデルは試していません。この結果は、SIGILの判定には含まれません。</p>
+
+<h2>監査は異常に気づくか</h2>
+<p>わざと3つの異常を入れて、SIGILをもう一度動かしました。会話の照合の対照は、上の表にあります。</p>
+<table>
+<thead><tr><th>入れた異常</th><th>期待する結果</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>読み込んだモデルのライセンスのblobに1バイトを追加</td><td>整合性の検査がFAILになる</td><td>FAIL、COMPLETE：<code>model.blob_digest_mismatch</code></td></tr>
+<tr><td>v0.30.7のライブラリ1個をv0.40.26のものに入れ替え</td><td><code>artifacts.release</code>が未完了になる</td><td>PASS、INCOMPLETE：指摘なし。<code>artifacts.release</code>は未完了</td></tr>
+<tr><td>Ollamaを<code>0.0.0.0</code>で起動</td><td>外部に公開しているという警告が出る</td><td>WARN、INCOMPLETE：<code>exposure.bind_public</code></td></tr>
+</tbody>
+</table>
+<p>ライブラリを入れ替えると、完全性は変わりますが、判定は変わりません。判定だけを見る人は、この入れ替えを見落とします。</p>
+
+<h2>確かめていないこと</h2>
+<ul>
+<li>モデルが何を答えるか。重みが安全か、バックドアを含まないか。</li>
+<li>GGUFファイルの中身とチャットテンプレート。SIGILはどちらもハッシュを計算するだけで、中身を読みません。使ったのは会話の照合だけで、対象は1モデルです。</li>
+<li>Ollamaが会話を変えずにモデルへ渡すかどうか。</li>
+<li>Ollamaとそのライブラリの既知の脆弱性。</li>
+<li>GPUでの動作、ほかのOS、ほかのプロセッサ、systemdから起動したサーバー。</li>
+</ul>
+
+<h2>2026年6月のレポートからの変更</h2>
+<p>このレポートは、2026年6月のものを置き換えます。6月はSIGIL 0.1を使い、5個のモデルすべてをPASSとしましたが、その意味は「何も見つからなかった」だけでした。今のSIGILは、未完了の検査を判定と並べて示します。さらに、インストールされたファイル、そのコード、動作中のプロセスも調べます。2つのレポートの判定は比べられません。</p>
+
+<h2>再現する</h2>
+<pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
+reports/2027-01/audit.sh                                        # rootで実行。ディスクを約70 GB使う
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # 数値と、日英のページを作り直す</pre>
+<p>タグの中身は変わるので、あとで実行すると別のファイルを取得することがあります。保存したセッションは、すべてのファイルをSHA-256で示しています。</p>
+<ul>
+<li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">セッション、集計、スクリプト</a>。セッションを展開すると、<a href="../../viewer/">ビューアー</a>で開けます。</li>
+<li>SIGILのソース：<a href="https://github.com/ultra-supara/SIGIL/commit/9c117e2e0c76afb93198b01d23780105de490d82"><code>9c117e2</code></a>、組み込みのポリシー。マシン：Linux 6.18.44-fc-v5796 x86_64。</li>
+<li>v0.40.26のアーカイブのSHA-256：<code>af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d</code></li>
+<li>v0.30.7のアーカイブのSHA-256：<code>88c110a6c9a9130e5ed0aa90f47e8ddb013cb638d834e11ddf1517615704d34c</code></li>
+</ul>
+</main>
+</body>
+</html>

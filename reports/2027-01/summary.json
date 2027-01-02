@@ -1,5 +1,5 @@
 {
-  "audited_at": "2027-01-02T10:36:36Z",
+  "audited_at": "2027-01-02T11:00:08Z",
   "sigil": {
     "version": "0.1.0",
     "knowledge": [
@@ -894,5 +894,65 @@
         "exposure.bind_public"
       ]
     }
+  },
+  "conversation": {
+    "llama_cpp": "cf8334daa97a30a5ec5bae9c16469afbf5999e58",
+    "model_sha256": "dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff",
+    "results": [
+      {
+        "conversation": "code-and-spaces",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "japanese-and-emoji",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "one-question",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "system-and-history",
+        "result": "match",
+        "reason": "roles, order, and text are as recorded in the conversation",
+        "position": null,
+        "message": null,
+        "expected": null,
+        "received": null
+      },
+      {
+        "conversation": "typed-control-token",
+        "result": "mismatch",
+        "reason": "another token was received",
+        "position": 32,
+        "message": "m1",
+        "expected": 16134,
+        "received": 13
+      },
+      {
+        "conversation": "one-question, record altered afterwards",
+        "result": "mismatch",
+        "reason": "another token was received",
+        "position": 36,
+        "message": "m1",
+        "expected": 1396,
+        "received": 21552
+      }
+    ]
   }
 }

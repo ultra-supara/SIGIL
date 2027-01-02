@@ -1,0 +1,294 @@
+{
+  "en": {
+    "text": {
+      "and": " and ",
+      "not_applicable": "Not applicable: no unit was supplied",
+      "closed": "Closed",
+      "open": "Open",
+      "open_files": "Open ({done} of {total} files done)",
+      "june_absent": "not in the June report",
+      "june_same": "the same files",
+      "june_replaced": "replaced: {kinds}",
+      "license_none": "<strong>no license layer</strong>",
+      "license_unknown": "present, matches no license SIGIL knows",
+      "more": " and {n} more",
+      "nvidia": "{n} NVIDIA libraries",
+      "no_finding": "no finding",
+      "release_open": "; <code>artifacts.release</code> open",
+      "control": "{verdict} and {completeness}: {found}",
+      "yes": "yes",
+      "no": "<strong>no</strong>"
+    },
+    "heads": {
+      "checks": [
+        "Check",
+        "Question",
+        "Result",
+        "Why it stayed open"
+      ],
+      "models": [
+        "Model",
+        "Weights",
+        "Blobs match the manifest",
+        "License",
+        "Since June 2026"
+      ],
+      "capabilities": [
+        "Capability",
+        "Files that import it",
+        "Files that call it directly",
+        "Direct calls found",
+        "Where (direct calls)"
+      ],
+      "controls": [
+        "Fault",
+        "Expected",
+        "Result"
+      ],
+      "conversations": [
+        "Conversation",
+        "Result"
+      ]
+    },
+    "kinds": {
+      "config": "config",
+      "model": "model"
+    },
+    "checks": {
+      "model_store.inventory": [
+        "Which models are in the store?",
+        ""
+      ],
+      "model_store.integrity": [
+        "Does every blob hash to the digest its manifest names?",
+        ""
+      ],
+      "model_store.license": [
+        "Does each model carry a license layer, and can its text be read?",
+        ""
+      ],
+      "artifacts.discovery": [
+        "Which files does the Ollama installation hold?",
+        ""
+      ],
+      "artifacts.container": [
+        "What does each binary import, export and link to?",
+        ""
+      ],
+      "artifacts.identity": [
+        "Which component is each binary?",
+        ""
+      ],
+      "artifacts.release": [
+        "Which official release do the files match?",
+        "SIGIL holds no reference hashes for v0.40.26. See <a href=\"https://github.com/ultra-supara/SIGIL/issues/176\">#176</a>."
+      ],
+      "artifacts.dependencies": [
+        "Which scanned file could satisfy each library dependency?",
+        "SIGIL does not read ld.so.cache or model the whole loader, so this check does not close for a dynamically linked installation. See <a href=\"https://github.com/ultra-supara/SIGIL/issues/178\">#178</a>."
+      ],
+      "artifacts.code": [
+        "Where does the code directly call network, process, file, environment and loader functions?",
+        "SIGIL could not resolve every reference to these functions to a call. Most of the unresolved ones are in bin/ollama. See <a href=\"https://github.com/ultra-supara/SIGIL/issues/175\">#175</a>."
+      ],
+      "processes.observed": [
+        "Which executable and libraries does each Ollama process run?",
+        ""
+      ],
+      "exposure.binds": [
+        "Which addresses does Ollama listen on?",
+        "The audit machine has no IPv6 socket table, so SIGIL could read only the IPv4 one. See <a href=\"https://github.com/ultra-supara/SIGIL/issues/177\">#177</a>."
+      ],
+      "runtime_api.version": [
+        "Which version does the API report?",
+        ""
+      ],
+      "values.observed": [
+        "Which user, group and working directory do the processes have?",
+        ""
+      ],
+      "values.configured": [
+        "What does the systemd unit set?",
+        ""
+      ]
+    },
+    "capabilities": {
+      "posix.network": "Network",
+      "posix.process_spawn": "Start a process",
+      "posix.dynamic_loading": "Load a library",
+      "posix.file_read": "Read files (C)",
+      "posix.file_write": "Write files (C)",
+      "cxx.file_read": "Read files (C++)",
+      "cxx.file_write": "Write files (C++)",
+      "posix.environment_access": "Read the environment"
+    },
+    "controls": {
+      "blob": [
+        "One byte appended to the license blob of the loaded model",
+        "a failing integrity finding"
+      ],
+      "library": [
+        "One library of {old} swapped for the one of {new}",
+        "<code>artifacts.release</code> open instead of closed"
+      ],
+      "bind": [
+        "Ollama started on <code>0.0.0.0</code>",
+        "a public bind warning"
+      ]
+    },
+    "conversations": {
+      "one-question": "One question",
+      "system-and-history": "A system message and an earlier exchange",
+      "japanese-and-emoji": "Japanese text with emoji, three messages",
+      "code-and-spaces": "Code with spaces and line breaks at both ends",
+      "typed-control-token": "A user message that contains Llama's own control tokens as typed text",
+      "one-question, record altered afterwards": "Control: the first conversation, with one word of the record changed afterwards"
+    }
+  },
+  "ja": {
+    "text": {
+      "and": "と",
+      "not_applicable": "対象外（unitファイルを渡していない）",
+      "closed": "完了",
+      "open": "未完了",
+      "open_files": "未完了（{total}ファイル中{done}ファイルが完了）",
+      "june_absent": "6月は対象外",
+      "june_same": "同じファイル",
+      "june_replaced": "置き換わった：{kinds}",
+      "license_none": "<strong>ライセンスの層がない</strong>",
+      "license_unknown": "あり。SIGILが知るライセンスとは一致しない",
+      "more": " ほか{n}ファイル",
+      "nvidia": "NVIDIAのライブラリ{n}個",
+      "no_finding": "指摘なし",
+      "release_open": "。<code>artifacts.release</code>は未完了",
+      "control": "{verdict}、{completeness}：{found}",
+      "yes": "はい",
+      "no": "<strong>いいえ</strong>"
+    },
+    "heads": {
+      "checks": [
+        "検査",
+        "確かめること",
+        "結果",
+        "未完了の理由"
+      ],
+      "models": [
+        "モデル",
+        "重みの大きさ",
+        "blobがmanifestと一致",
+        "ライセンス",
+        "2026年6月から"
+      ],
+      "capabilities": [
+        "機能",
+        "importするファイル数",
+        "直接呼ぶファイル数",
+        "見つかった直接呼び出し",
+        "場所（直接呼び出しの数）"
+      ],
+      "controls": [
+        "入れた異常",
+        "期待する結果",
+        "結果"
+      ],
+      "conversations": [
+        "会話",
+        "結果"
+      ]
+    },
+    "kinds": {
+      "config": "設定",
+      "model": "重み"
+    },
+    "checks": {
+      "model_store.inventory": [
+        "保存場所にどのモデルがあるか",
+        ""
+      ],
+      "model_store.integrity": [
+        "各blobのハッシュは、manifestに書かれたdigestと一致するか",
+        ""
+      ],
+      "model_store.license": [
+        "各モデルにライセンスの層があり、その文面を読めるか",
+        ""
+      ],
+      "artifacts.discovery": [
+        "Ollamaのインストール先にどのファイルがあるか",
+        ""
+      ],
+      "artifacts.container": [
+        "各バイナリは何をimport、export、リンクしているか",
+        ""
+      ],
+      "artifacts.identity": [
+        "各バイナリはどの部品か",
+        ""
+      ],
+      "artifacts.release": [
+        "ファイルはどの公式リリースと一致するか",
+        "SIGILはv0.40.26の参照ハッシュを持っていません。（<a href=\"https://github.com/ultra-supara/SIGIL/issues/176\">#176</a>）"
+      ],
+      "artifacts.dependencies": [
+        "各ライブラリ依存を、調べたファイルのどれが満たしうるか",
+        "SIGILはld.so.cacheを読まず、ローダーの動作もすべては再現していません。そのため、動的リンクを使うインストールではこの検査は完了しません。（<a href=\"https://github.com/ultra-supara/SIGIL/issues/178\">#178</a>）"
+      ],
+      "artifacts.code": [
+        "ネットワーク、プロセス、ファイル、環境変数、ローダーの関数を、コードのどこで直接呼ぶか",
+        "これらの関数への参照の一部は、呼び出しかどうかを判定できませんでした。その大半はbin/ollamaにあります。（<a href=\"https://github.com/ultra-supara/SIGIL/issues/175\">#175</a>）"
+      ],
+      "processes.observed": [
+        "Ollamaの各プロセスは、どの実行ファイルとライブラリで動いているか",
+        ""
+      ],
+      "exposure.binds": [
+        "Ollamaはどのアドレスで待ち受けているか",
+        "検査した環境にはIPv6のソケット表がなく、読めたのはIPv4の表だけでした。（<a href=\"https://github.com/ultra-supara/SIGIL/issues/177\">#177</a>）"
+      ],
+      "runtime_api.version": [
+        "APIはどのバージョンを返すか",
+        ""
+      ],
+      "values.observed": [
+        "プロセスのユーザー、グループ、作業ディレクトリは何か",
+        ""
+      ],
+      "values.configured": [
+        "systemdのunitは何を設定しているか",
+        ""
+      ]
+    },
+    "capabilities": {
+      "posix.network": "ネットワーク",
+      "posix.process_spawn": "プロセスの起動",
+      "posix.dynamic_loading": "ライブラリの読み込み",
+      "posix.file_read": "ファイルの読み取り（C）",
+      "posix.file_write": "ファイルの書き込み（C）",
+      "cxx.file_read": "ファイルの読み取り（C++）",
+      "cxx.file_write": "ファイルの書き込み（C++）",
+      "posix.environment_access": "環境変数の読み取り"
+    },
+    "controls": {
+      "blob": [
+        "読み込んだモデルのライセンスのblobに1バイトを追加",
+        "整合性の検査がFAILになる"
+      ],
+      "library": [
+        "{old}のライブラリ1個を{new}のものに入れ替え",
+        "<code>artifacts.release</code>が未完了になる"
+      ],
+      "bind": [
+        "Ollamaを<code>0.0.0.0</code>で起動",
+        "外部に公開しているという警告が出る"
+      ]
+    },
+    "conversations": {
+      "one-question": "質問1つ",
+      "system-and-history": "systemメッセージと、それまでのやり取り",
+      "japanese-and-emoji": "絵文字を含む日本語、3メッセージ",
+      "code-and-spaces": "前後に空白と改行があるコード",
+      "typed-control-token": "Llamaの制御トークンを文字として打ち込んだユーザーの発言",
+      "one-question, record altered afterwards": "対照：最初の会話の記録を、あとから1語だけ書き換えたもの"
+    }
+  }
+}

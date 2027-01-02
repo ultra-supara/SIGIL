@@ -2,11 +2,11 @@
 """Builds the 2027-01 report from the sessions audit.sh wrote.
 
   python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # after audit.sh: stores the sessions, then builds
-  python3 -I reports/2027-01/report.py build                      # sessions/ -> summary.json -> the page
-  python3 -I reports/2027-01/report.py check                      # both files match sessions/
+  python3 -I reports/2027-01/report.py build                      # sessions/ -> summary.json -> the pages
+  python3 -I reports/2027-01/report.py check                      # all three files match sessions/
 
-The results on the page come from summary.json. page.html holds the prose, with {{names}} that
-page() fills in.
+The results on the pages come from summary.json. page.en.html and page.ja.html hold the prose, with
+{{names}} that page() fills in from summary.json and words.json.
 """
 
 import gzip
@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 JUNE = REPO / "crates/sigil-model/tests/fixtures/aibom-v1"  # the June 2026 AI-BOMs
 SESSIONS = HERE / "sessions"
-PAGE = REPO / "site/reports/2027-01/index.html"
+PAGES = {"en": REPO / "site/reports/2027-01/index.html", "ja": REPO / "site/reports/2027-01/ja.html"}
 
 
 def load(name):
@@ -187,30 +187,8 @@ def summary():
         "controls": {
             name: outcome(load(f"control-{name}")) for name in ("blob", "library", "bind")
         },
+        "conversation": json.loads((HERE / "conversation.json").read_text()),
     }
-
-
-CHECKS = {  # check -> (what it asks, why it stayed open in this audit)
-    "model_store.inventory": ("Which models are in the store?", ""),
-    "model_store.integrity": ("Does every blob hash to the digest its manifest names?", ""),
-    "model_store.license": ("Does each model carry a license layer, and can its text be read?", ""),
-    "artifacts.discovery": ("Which files does the Ollama installation hold?", ""),
-    "artifacts.container": ("What does each binary import, export and link to?", ""),
-    "artifacts.identity": ("Which component is each binary?", ""),
-    "artifacts.release": ("Which official release do the files match?", "SIGIL holds no reference hashes for v0.40.26."),
-    "artifacts.dependencies": ("Which scanned file could satisfy each library dependency?", "SIGIL does not read ld.so.cache or model the whole loader, so this check does not close for a dynamically linked installation."),
-    "artifacts.code": ("Where does the code directly call network, process, file, environment and loader functions?", "SIGIL could not resolve every reference to these functions to a call. Most of the unresolved ones are in bin/ollama."),
-    "processes.observed": ("Which executable and libraries does each Ollama process run?", ""),
-    "exposure.binds": ("Which addresses does Ollama listen on?", "The audit machine has no IPv6 socket table, so SIGIL could read only the IPv4 one."),
-    "runtime_api.version": ("Which version does the API report?", ""),
-    "values.observed": ("Which user, group and working directory do the processes have?", ""),
-    "values.configured": ("What does the systemd unit set?", ""),
-}
-FEATURES = {
-    "posix.network": "Network", "posix.process_spawn": "Start a process", "posix.dynamic_loading": "Load a library",
-    "posix.file_read": "Read files (C)", "posix.file_write": "Write files (C)", "cxx.file_read": "Read files (C++)",
-    "cxx.file_write": "Write files (C++)", "posix.environment_access": "Read the environment",
-}
 
 
 def table(head, rows):
@@ -227,37 +205,47 @@ def gb(n):
     return f"{n / 1e9:.2f} GB"
 
 
-def page(s):
+def page(s, lang):
     d, old, env = s["deployment"], s["install_v0_30_7"], s["environment"]
-    assert set(d["checks"]) == set(CHECKS), "CHECKS must describe exactly the checks of the audit"
+    w = json.loads((HERE / "words.json").read_text())[lang]
+    say = lambda key, **names: w["text"][key].format(**names)
+    assert set(d["checks"]) == set(w["checks"]), "words.json must describe exactly the checks of the audit"
     for name, check in d["checks"].items():
-        assert check["closed"] == (CHECKS[name][1] == ""), f"{name}: the page's reason is out of date"
+        assert check["closed"] == (w["checks"][name][1] == ""), f"{name}: the page's reason is out of date"
 
     def result(name, c):
-        done, total = c["states"].get("Complete", 0), c["scopes"]
         if "OutOfScope" in c["states"]:
-            return "Not applicable: no unit was supplied"
+            return say("not_applicable")
         if c["closed"]:
-            return "Closed"
-        return f"Open ({done} of {total} files done)" if name == "artifacts.code" else "Open"
+            return say("closed")
+        return say("open_files", done=c["states"].get("Complete", 0), total=c["scopes"]) if name == "artifacts.code" else say("open")
 
     def june(m):
-        if m["june_layers_gone"] is None:
-            return "not in the June report"
-        return "the same files" if not m["june_layers_gone"] else "replaced: " + " and ".join(m["june_layers_gone"])
+        gone = m["june_layers_gone"]
+        if gone is None:
+            return say("june_absent")
+        return say("june_replaced", kinds=say("and").join(w["kinds"][k] for k in gone)) if gone else say("june_same")
 
     def license_(m):
         if not m["license_layers"]:
-            return "<strong>no license layer</strong>"
-        return code(m["spdx"]) if m["spdx"] else "present, matches no license SIGIL knows"
+            return say("license_none")
+        return code(m["spdx"]) if m["spdx"] else say("license_unknown")
 
     def calls(c):
         ours = {f: n for f, n in c["calls_by_file"].items() if "cuda" not in f or "ggml" in f}
         nvidia = c["files_with_direct_calls"] - len(ours)
         top = ", ".join(f"{code(f)} ({n})" for f, n in list(ours.items())[:3])
         rest = len(ours) - 3
-        return "; ".join(x for x in [top + (f" and {rest} more" if rest > 0 else ""), f"{nvidia} NVIDIA libraries" if nvidia else ""] if x)
+        return "; ".join(x for x in [top + (say("more", n=rest) if rest > 0 else ""), say("nvidia", n=nvidia) if nvidia else ""] if x)
 
+    def control(name):
+        o = s["controls"][name]
+        found = ", ".join(map(code, o["findings"])) or say("no_finding")
+        release = say("release_open") if "artifacts.release" in o["open_checks"] else ""
+        return say("control", verdict=o["verdict"], completeness=o["completeness"], found=found) + release
+
+    talks = {r["conversation"]: r["result"] for r in s["conversation"]["results"]}
+    assert set(talks) == set(w["conversations"]), "words.json must describe exactly the conversations"
     caps = d["install"]["capabilities"]
     runner = next(p for p in d["runtime"]["processes"] if not p["serves"])
     served = [l for l in d["runtime"]["listeners"] if l["process"]]
@@ -273,13 +261,13 @@ def page(s):
         "intact_n": sum(m["integrity_closed"] and not {"model.blob_missing", "model.blob_digest_mismatch", "model.manifest_digest_malformed"} & set(m["findings"]) for m in d["models"]),
         "no_license": ", ".join(code(m["name"]) for m in d["models"] if "model.license_missing" in m["findings"]),
         "spdx_n": sum(m["spdx"] is not None for m in d["models"]),
-        "unmatched": " and ".join(code(m["name"]) for m in d["models"] if m["license_layers"] and not m["spdx"]),
+        "unmatched": say("and").join(code(m["name"]) for m in d["models"] if m["license_layers"] and not m["spdx"]),
         "june_same_n": sum(m["june_layers_gone"] == [] for m in d["models"]),
         "june_n": sum(m["june_layers_gone"] is not None for m in d["models"]),
-        "checks_table": table(["Check", "Question", "Result", "Why it stayed open"],
-                              [[code(n), q, result(n, d["checks"][n]), why] for n, (q, why) in CHECKS.items()]),
-        "models_table": table(["Model", "Weights", "Blobs match the manifest", "License", "Since June 2026"],
-                              [[code(m["name"]), gb(m["weight_bytes"]), "yes" if m["integrity_closed"] and not [f for f in m["findings"] if "blob" in f or "digest" in f] else "<strong>no</strong>", license_(m), june(m)] for m in d["models"]]),
+        "checks_table": table(w["heads"]["checks"],
+                              [[code(n), q, result(n, d["checks"][n]), why] for n, (q, why) in w["checks"].items()]),
+        "models_table": table(w["heads"]["models"],
+                              [[code(m["name"]), gb(m["weight_bytes"]), say("yes") if m["integrity_closed"] and not [f for f in m["findings"] if "blob" in f or "digest" in f] else say("no"), license_(m), june(m)] for m in d["models"]]),
         "files": d["install"]["files"],
         "files_matching": d["install"]["files_matching_a_reference"],
         "binaries": d["install"]["binaries"],
@@ -287,36 +275,31 @@ def page(s):
         "old_files": old["install"]["files"],
         "old_matching": old["install"]["files_matching_a_reference"],
         "old_release": old["install"]["release_claims"][0]["candidates"][0],
-        "caps_table": table(["Capability", "Files that import it", "Files that call it directly", "Direct calls found", "Where (direct calls)"],
-                            [[f"{FEATURES[c]}<br>{code(c)}", caps[c]["files_importing"], caps[c]["files_with_direct_calls"], caps[c]["direct_calls"], calls(caps[c])] for c in FEATURES]),
+        "caps_table": table(w["heads"]["capabilities"],
+                            [[f"{label}<br>{code(c)}", caps[c]["files_importing"], caps[c]["files_with_direct_calls"], caps[c]["direct_calls"], calls(caps[c])] for c, label in w["capabilities"].items()]),
         "listeners": ", ".join(code(f"{l['address']}:{l['port']}") for l in served),
         "runner": code(runner["exe"]),
         "runner_files": len(runner["mapped_install_files"]),
         "runner_cpu": code(next(f for f in runner["mapped_install_files"] if "ggml-cpu" in f)),
         "api_version": d["runtime"]["api"][0]["Answered"]["version"],
         "loaded": code(env["loaded_model"]),
-        "controls_table": table(["Fault", "Expected", "Result"], [
-            ["One byte appended to the license blob of the loaded model", "a failing integrity finding", control(s, "blob")],
-            [f"One library of {env['ollama_referenced']} swapped for the one of {env['ollama_current']}", f"{code('artifacts.release')} open instead of closed", control(s, "library")],
-            ["Ollama started on <code>0.0.0.0</code>", "a public bind warning", control(s, "bind")],
-        ]),
+        "controls_table": table(w["heads"]["controls"], [
+            [fault.format(old=env["ollama_referenced"], new=env["ollama_current"]), expected, control(name)]
+            for name, (fault, expected) in w["controls"].items()]),
+        "conversations_table": table(w["heads"]["conversations"],
+                                     [[label, code(talks[name])] for name, label in w["conversations"].items()]),
+        "llama_cpp": s["conversation"]["llama_cpp"],
+        "llama_cpp_short": s["conversation"]["llama_cpp"][:7],
         "sigil_commit": env["sigil_source_commit"],
         "sigil_short": env["sigil_source_commit"][:7],
         "kernel": env["kernel"],
         "sha_current": code(env["archives_sha256"][env["ollama_current"]]),
         "sha_referenced": code(env["archives_sha256"][env["ollama_referenced"]]),
     }
-    template = (HERE / "page.html").read_text()
+    template = (HERE / f"page.{lang}.html").read_text()
     used = set(re.findall(r"{{(\w+)}}", template))
-    assert used == set(values), f"page.html and page() differ: {sorted(used ^ set(values))}"
+    assert used == set(values), f"page.{lang}.html and page() differ: {sorted(used ^ set(values))}"
     return re.sub(r"{{(\w+)}}", lambda m: str(values[m[1]]), template)
-
-
-def control(s, name):
-    o = s["controls"][name]
-    found = ", ".join(map(code, o["findings"])) or "no finding"
-    release = f"; {code('artifacts.release')} open" if "artifacts.release" in o["open_checks"] else ""
-    return f"{o['verdict']} and {o['completeness']}: {found}{release}"
 
 
 def text(value):
@@ -325,7 +308,7 @@ def text(value):
 
 def outputs():
     s = summary()
-    return {HERE / "summary.json": text(s), PAGE: page(s)}
+    return {HERE / "summary.json": text(s), **{path: page(s, lang) for lang, path in PAGES.items()}}
 
 
 def collect(work):
@@ -345,7 +328,7 @@ def check():
     stale = [str(p.relative_to(REPO)) for p, content in outputs().items() if p.read_text() != content]
     if stale:
         sys.exit(f"does not match sessions/: {', '.join(stale)}")
-    print("summary.json and the page match sessions/")
+    print("summary.json and both pages match sessions/")
 
 
 if __name__ == "__main__":

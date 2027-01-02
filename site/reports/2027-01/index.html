@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../../site.css">
 </head>
 <body>
-<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a></nav>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a> · <a href="./ja.html" hreflang="ja" lang="ja">日本語</a></nav>
 <main>
 <h1>State of Local AI Audit, January 2027</h1>
 <p>On 2027-01-02 we audited a running Ollama v0.40.26 with 10 models from the public Ollama library. SIGIL's result is <strong>WARN</strong> and <strong>INCOMPLETE</strong>: one warning, and 4 of 14 required checks still open.</p>
@@ -33,11 +33,11 @@
 <tr><td><code>artifacts.discovery</code></td><td>Which files does the Ollama installation hold?</td><td>Closed</td><td></td></tr>
 <tr><td><code>artifacts.container</code></td><td>What does each binary import, export and link to?</td><td>Closed</td><td></td></tr>
 <tr><td><code>artifacts.identity</code></td><td>Which component is each binary?</td><td>Closed</td><td></td></tr>
-<tr><td><code>artifacts.release</code></td><td>Which official release do the files match?</td><td>Open</td><td>SIGIL holds no reference hashes for v0.40.26.</td></tr>
-<tr><td><code>artifacts.dependencies</code></td><td>Which scanned file could satisfy each library dependency?</td><td>Open</td><td>SIGIL does not read ld.so.cache or model the whole loader, so this check does not close for a dynamically linked installation.</td></tr>
-<tr><td><code>artifacts.code</code></td><td>Where does the code directly call network, process, file, environment and loader functions?</td><td>Open (23 of 38 files done)</td><td>SIGIL could not resolve every reference to these functions to a call. Most of the unresolved ones are in bin/ollama.</td></tr>
+<tr><td><code>artifacts.release</code></td><td>Which official release do the files match?</td><td>Open</td><td>SIGIL holds no reference hashes for v0.40.26. See <a href="https://github.com/ultra-supara/SIGIL/issues/176">#176</a>.</td></tr>
+<tr><td><code>artifacts.dependencies</code></td><td>Which scanned file could satisfy each library dependency?</td><td>Open</td><td>SIGIL does not read ld.so.cache or model the whole loader, so this check does not close for a dynamically linked installation. See <a href="https://github.com/ultra-supara/SIGIL/issues/178">#178</a>.</td></tr>
+<tr><td><code>artifacts.code</code></td><td>Where does the code directly call network, process, file, environment and loader functions?</td><td>Open (23 of 38 files done)</td><td>SIGIL could not resolve every reference to these functions to a call. Most of the unresolved ones are in bin/ollama. See <a href="https://github.com/ultra-supara/SIGIL/issues/175">#175</a>.</td></tr>
 <tr><td><code>processes.observed</code></td><td>Which executable and libraries does each Ollama process run?</td><td>Closed</td><td></td></tr>
-<tr><td><code>exposure.binds</code></td><td>Which addresses does Ollama listen on?</td><td>Open</td><td>The audit machine has no IPv6 socket table, so SIGIL could read only the IPv4 one.</td></tr>
+<tr><td><code>exposure.binds</code></td><td>Which addresses does Ollama listen on?</td><td>Open</td><td>The audit machine has no IPv6 socket table, so SIGIL could read only the IPv4 one. See <a href="https://github.com/ultra-supara/SIGIL/issues/177">#177</a>.</td></tr>
 <tr><td><code>runtime_api.version</code></td><td>Which version does the API report?</td><td>Closed</td><td></td></tr>
 <tr><td><code>values.observed</code></td><td>Which user, group and working directory do the processes have?</td><td>Closed</td><td></td></tr>
 <tr><td><code>values.configured</code></td><td>What does the systemd unit set?</td><td>Not applicable: no unit was supplied</td><td></td></tr>
@@ -100,8 +100,24 @@
 <li>Another program on the audit machine listened on <code>0.0.0.0:2024</code>. We did not start it, and SIGIL could not tell which process owns it.</li>
 </ul>
 
+<h2>Does the model receive the conversation as written?</h2>
+<p>A chat program turns the messages into tokens before the model sees them, and it can change them on the way. We ran SIGIL's experimental <a href="https://github.com/ultra-supara/SIGIL/tree/main/lab/conversation-check">conversation check</a> on <code>llama3.2:3b</code>. It records the tokens that the model receives and compares them with the conversation record. <code>match</code> means that the model received these messages, in this order, and nothing else but the fixed frame of the chat format.</p>
+<table>
+<thead><tr><th>Conversation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>One question</td><td><code>match</code></td></tr>
+<tr><td>A system message and an earlier exchange</td><td><code>match</code></td></tr>
+<tr><td>Japanese text with emoji, three messages</td><td><code>match</code></td></tr>
+<tr><td>Code with spaces and line breaks at both ends</td><td><code>match</code></td></tr>
+<tr><td>A user message that contains Llama's own control tokens as typed text</td><td><code>mismatch</code></td></tr>
+<tr><td>Control: the first conversation, with one word of the record changed afterwards</td><td><code>mismatch</code></td></tr>
+</tbody>
+</table>
+<p>The mismatch for typed control tokens is a real effect. llama.cpp's server read the typed <code>&lt;|eot_id|&gt;</code> and header tokens as control tokens, not as text. A user's text could therefore end its own message and start one that looks like a system message.</p>
+<p><strong>These results are not about Ollama's server.</strong> The check sends the same weight file to a pinned build of llama.cpp's own server (<a href="https://github.com/ggml-org/llama.cpp/commit/cf8334daa97a30a5ec5bae9c16469afbf5999e58"><code>cf8334d</code></a>), which uses the chat template inside the weight file. Ollama puts its own server and its own template layer in front of the model, and we did not test those. The check also knows only the Llama 3 formats, so the other nine models were not tested. It is not part of the SIGIL verdict.</p>
+
 <h2>Does the audit notice faults?</h2>
-<p>We introduced three faults on purpose and ran SIGIL again.</p>
+<p>We introduced three faults on purpose and ran SIGIL again. The table above has the control for the conversation check.</p>
 <table>
 <thead><tr><th>Fault</th><th>Expected</th><th>Result</th></tr></thead>
 <tbody>
@@ -115,7 +131,8 @@
 <h2>What we did not check</h2>
 <ul>
 <li>What the models answer, and whether their weights are safe or hold a backdoor.</li>
-<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither.</li>
+<li>The contents of the GGUF files, and the chat templates. SIGIL hashes both and reads neither. Only the conversation check used them, for one model.</li>
+<li>Whether Ollama passes conversations to the models unchanged.</li>
 <li>Known vulnerabilities in Ollama or its libraries.</li>
 <li>GPU use, other operating systems, other processors, and a server that systemd starts.</li>
 </ul>
@@ -126,7 +143,7 @@
 <h2>Reproduce it</h2>
 <pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
 reports/2027-01/audit.sh                                        # as root, about 70 GB of disk
-python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and this page</pre>
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # rebuilds the numbers and both pages</pre>
 <p>Tags move, so a later run can pull other files. The stored sessions name every file by its SHA-256.</p>
 <ul>
 <li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">Sessions, summary and scripts</a>. Unpack a session and open it in the <a href="../../viewer/">viewer</a>.</li>

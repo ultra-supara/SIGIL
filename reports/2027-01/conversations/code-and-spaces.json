@@ -1,0 +1,11 @@
+{
+  "format": "sigil-lab-conversation/1",
+  "id": "code-and-spaces",
+  "messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "text": "\n  def f(x):\n      return x + 1\n\nWhat does this return for 2?  \n"
+    }
+  ]
+}

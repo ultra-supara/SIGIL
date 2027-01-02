@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ローカルAIの監査レポート 2027年1月</title>
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav><a href="../../">SIGIL</a> · <a href="../../compare/">Compare</a> · <a href="../../reports/2027-01/">January 2027 report</a> · <a href="../../viewer/">Viewer</a> · <a href="https://github.com/ultra-supara/SIGIL">GitHub</a> · <a href="./" hreflang="en" lang="en">English</a></nav>
+<main>
+<h1>ローカルAIの監査レポート 2027年1月</h1>
+<p>{{date}}に、Ollamaの公開ライブラリから取得した{{models_n}}個のモデルと、動作中のOllama v0.40.26を監査しました。SIGILの結果は<strong>{{verdict}}</strong>かつ<strong>{{completeness}}</strong>です。警告が1件あり、必須の検査{{checks_n}}項目のうち{{checks_open}}項目が未完了です。</p>
+
+<h2>わかったこと</h2>
+<ul>
+<li><strong>1つのモデルにライセンスの層がありません。</strong>{{no_license}}のダウンロードには、ライセンスの文面が含まれていません。警告はこの1件です。公開元の<a href="https://huggingface.co/zai-org/GLM-OCR">Hugging Faceのページ</a>には、ライセンスはMITと書かれています。このページは人手で読んだもので、SIGILは確認していません。</li>
+<li><strong>2026年6月のレポートで調べたタグの1つは、中身が別のファイルに変わっていました。</strong><code>gemma3:4b</code>は、6月には3.34 GBの重みファイル1個でした。今は2.50 GBの重みファイルと、0.85 GBの画像用プロジェクターに分かれています。6月に調べた{{june_n}}個のタグのうち、残りの{{june_same_n}}個は同じファイルのままです。比べたのはdigestなので、Gemmaの重みそのものが変わったかどうかはわかりません。</li>
+<li><strong>すべてのblobがmanifestと一致しました。</strong>SIGILは{{blobs_n}}個のblob（{{blobs_gb}}）のハッシュを計算し、{{intact_n}}個のモデルすべてに欠けや改変がないことを確かめました。これは、レジストリが示すとおりのファイルだという意味です。モデルが安全だという意味ではありません。</li>
+<li><strong>SIGILだけでは、Ollamaのリリースを確認できません。</strong>SIGILの参照ハッシュはv0.30.7までです。v0.40.26の{{files}}ファイルのうち、参照と一致したのは{{files_matching}}ファイルだけです。</li>
+<li><strong>Ollamaは、このマシンの中だけで待ち受けていました。</strong>既定の設定で、待ち受けは{{listeners}}の1つでした。IPv6の表を読めなかったため、この検査は未完了のままです。</li>
+</ul>
+
+<h2>必須の検査の一覧</h2>
+<p>判定（PASS、WARN、FAIL）は、見つかった問題から決まります。完全性（COMPLETE、INCOMPLETE）は、ポリシーが求めるものをSIGILがすべて見られたかどうかを示します。未完了の検査は、合格ではありません。</p>
+{{checks_table}}
+
+<h2>モデル</h2>
+<p>モデルは、次の決まった規則で選びました。</p>
+<ol>
+<li>2026年6月のレポートで調べた5個のタグ。6月は、ライセンスが互いに異なるものを選んでいました。同じタグを取得し直すと、どのタグの中身が変わったかがわかります。</li>
+<li>それ以外で、<a href="https://ollama.com/library?sort=popular">Ollamaのライブラリ</a>に過去12か月以内の更新と表示されたもののうち、ダウンロード数が多い5系列の既定のタグ。埋め込みモデルと、既定のタグが15 GBを超えるものは除きました。15 GBを超えるものは、監査用マシンの容量に収まりません。</li>
+</ol>
+<p>この選び方でわかるのは、よくダウンロードされるモデルの状態です。ローカルで使われるモデル全体を代表するものではありません。当日の<a href="https://github.com/ultra-supara/SIGIL/blob/main/reports/2027-01/library.tsv">ライブラリの一覧</a>は、レポートと一緒に保存しています。</p>
+{{models_table}}
+<p>{{spdx_n}}個のモデルの文面は、既知のライセンスと一致しました。{{unmatched}}には提供元独自の条件が付いていて、SIGILにはそれを表す識別子がありません。使う前に、その条件を読んでください。</p>
+
+<h2>Ollamaのインストール</h2>
+<p>2つのリリースについて、Linux x86-64用の公式アーカイブを展開しました。どちらのアーカイブも、Ollamaが一緒に公開しているチェックサムと一致しました。</p>
+<ul>
+<li><strong>v0.40.26</strong>：監査日の時点で最も新しいバージョンのタグです。参照ハッシュがないため、{{binaries}}個のバイナリのうち{{name_only}}個は、名前だけを根拠に部品名を付けています。</li>
+<li><strong>v0.30.7</strong>：SIGILが参照ハッシュを持つ最も新しいリリースです。{{old_files}}ファイルのうち{{old_matching}}ファイルが一致し、SIGILはリリースを{{old_release}}と特定しました。</li>
+</ul>
+
+<h3>コードにできること</h3>
+<p>SIGILは、注意が必要なシステム関数をバイナリが直接呼ぶ場所を一覧にします。コードに呼び出しがあっても、実際に実行されたとは限りません。すべての参照を判定できたわけではなく、保存されたアドレスを経由する呼び出しも追わないため、数は最小値です。OllamaはHTTP APIを提供し、GPU用のライブラリを読み込み、モデルのファイルを読むので、これらの関数の大半を必要とします。</p>
+{{caps_table}}
+<p><code>bin/ollama</code>の数は、Cライブラリの呼び出しだけを数えています。このプログラムの大半はGoで書かれていて、Goはシステムコールを自分で行います。SIGILはそれを解析しません。</p>
+
+<h2>動作中のサーバー</h2>
+<p><code>ollama serve</code>を既定の設定で起動し、{{loaded}}をCPUに読み込みました。</p>
+<ul>
+<li>APIはバージョン{{api_version}}と答えました。</li>
+<li>モデルは別のプロセス{{runner}}で動きました。SIGILは、このプロセスに読み込まれたファイルのうち{{runner_files}}個がインストール先のものだと確かめました。その中には、読み込まれた唯一のCPU用バックエンド{{runner_cpu}}があります。</li>
+<li>監査用マシンでは、別のプログラムが<code>0.0.0.0:2024</code>で待ち受けていました。私たちが起動したものではなく、どのプロセスのものかをSIGILは特定できませんでした。</li>
+</ul>
+
+<h2>モデルは会話を記録どおりに受け取るか</h2>
+<p>チャットのプログラムは、メッセージをトークンに変えてからモデルに渡します。その途中で内容が変わることもあります。そこで、SIGILの実験的な<a href="https://github.com/ultra-supara/SIGIL/tree/main/lab/conversation-check">会話の照合ツール</a>を{{loaded}}で動かしました。このツールは、モデルが受け取ったトークンを記録し、会話の記録と比べます。<code>match</code>は、記録と同じメッセージが同じ順序で届き、ほかに届いたのはチャット形式の決まった枠だけだったという意味です。</p>
+{{conversations_table}}
+<p>制御トークンを打ち込んだ会話の<code>mismatch</code>は、実際に起きた変化です。llama.cppのサーバーは、打ち込まれた<code>&lt;|eot_id|&gt;</code>とヘッダーのトークンを、文字ではなく制御トークンとして読みました。つまり、ユーザーの文章が自分の発言を途中で終わらせ、systemメッセージに見えるものを始められます。</p>
+<p><strong>これはOllamaのサーバーの結果ではありません。</strong>この照合では、同じ重みファイルを、バージョンを固定したllama.cpp自身のサーバー（<a href="https://github.com/ggml-org/llama.cpp/commit/{{llama_cpp}}"><code>{{llama_cpp_short}}</code></a>）に渡しています。このサーバーは、重みファイルの中にあるチャットテンプレートを使います。Ollamaは、モデルの手前に独自のサーバーとテンプレートの層を置いています。そちらは確かめていません。また、このツールが扱えるのはLlama 3の形式だけなので、残りの9モデルは試していません。この結果は、SIGILの判定には含まれません。</p>
+
+<h2>監査は異常に気づくか</h2>
+<p>わざと3つの異常を入れて、SIGILをもう一度動かしました。会話の照合の対照は、上の表にあります。</p>
+{{controls_table}}
+<p>ライブラリを入れ替えると、完全性は変わりますが、判定は変わりません。判定だけを見る人は、この入れ替えを見落とします。</p>
+
+<h2>確かめていないこと</h2>
+<ul>
+<li>モデルが何を答えるか。重みが安全か、バックドアを含まないか。</li>
+<li>GGUFファイルの中身とチャットテンプレート。SIGILはどちらもハッシュを計算するだけで、中身を読みません。使ったのは会話の照合だけで、対象は1モデルです。</li>
+<li>Ollamaが会話を変えずにモデルへ渡すかどうか。</li>
+<li>Ollamaとそのライブラリの既知の脆弱性。</li>
+<li>GPUでの動作、ほかのOS、ほかのプロセッサ、systemdから起動したサーバー。</li>
+</ul>
+
+<h2>2026年6月のレポートからの変更</h2>
+<p>このレポートは、2026年6月のものを置き換えます。6月はSIGIL 0.1を使い、5個のモデルすべてをPASSとしましたが、その意味は「何も見つからなかった」だけでした。今のSIGILは、未完了の検査を判定と並べて示します。さらに、インストールされたファイル、そのコード、動作中のプロセスも調べます。2つのレポートの判定は比べられません。</p>
+
+<h2>再現する</h2>
+<pre>git clone https://github.com/ultra-supara/SIGIL &amp;&amp; cd SIGIL
+reports/2027-01/audit.sh                                        # rootで実行。ディスクを約70 GB使う
+python3 -I reports/2027-01/report.py collect /opt/sigil-audit   # 数値と、日英のページを作り直す</pre>
+<p>タグの中身は変わるので、あとで実行すると別のファイルを取得することがあります。保存したセッションは、すべてのファイルをSHA-256で示しています。</p>
+<ul>
+<li><a href="https://github.com/ultra-supara/SIGIL/tree/main/reports/2027-01">セッション、集計、スクリプト</a>。セッションを展開すると、<a href="../../viewer/">ビューアー</a>で開けます。</li>
+<li>SIGILのソース：<a href="https://github.com/ultra-supara/SIGIL/commit/{{sigil_commit}}"><code>{{sigil_short}}</code></a>、組み込みのポリシー。マシン：{{kernel}}。</li>
+<li>v0.40.26のアーカイブのSHA-256：{{sha_current}}</li>
+<li>v0.30.7のアーカイブのSHA-256：{{sha_referenced}}</li>
+</ul>
+</main>
+</body>
+</html>

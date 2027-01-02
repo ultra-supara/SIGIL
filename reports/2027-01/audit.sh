@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Produces the sessions of the 2027-01 report. report.py turns them into summary.json and the page.
+# Produces the sessions of the 2027-01 report. report.py turns them into summary.json and the pages.
 #
-#   WORK=/opt/sigil-audit reports/2027-01/audit.sh [fetch|pull|inspect|controls]   (default: all)
+#   WORK=/opt/sigil-audit reports/2027-01/audit.sh [fetch|pull|inspect|controls|conversation]   (default: all)
 #
 # Needs: Linux x86-64, root (observe mode reads another process's /proc entries), cargo, curl, jq,
 # tar with zstd, about 70 GB under WORK, and access to github.com
-# and registry.ollama.ai. It starts its own `ollama serve` and stops only that one.
+# and registry.ollama.ai. The conversation step also needs what lab/conversation-check/README.md names.
+# The script starts its own `ollama serve` and stops only that one.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -101,4 +102,13 @@ P
   stop
 }
 
-for step in ${1:-fetch pull inspect controls}; do "$step"; done
+# What the loaded model receives for the conversations in conversations/, on llama.cpp's own server.
+conversation() {
+  lab=$repo/lab/conversation-check
+  [[ -f $lab/work/hook.so ]] || "$lab/run.sh"
+  weights=$(jq -r --arg m "$loaded" '.models[] | select(.name == $m) | .layers[]
+    | select(.media_type == "application/vnd.ollama.image.model") | .digest' "$out/deployment.json")
+  python3 "$here/conversation.py" "$lab" "$store/blobs/${weights/:/-}" "$WORK/conversation" "$here/conversation.json"
+}
+
+for step in ${1:-fetch pull inspect controls conversation}; do "$step"; done
