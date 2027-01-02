@@ -1128,3 +1128,25 @@ fn real_install_parent_proofs_survive_assembly_and_contextual_validation() {
         "contextual candidate cannot survive removal of all parent evidence"
     );
 }
+
+/// A replaced library of an identified release raises the verdict to WARN, and the session with
+/// the finding is valid.
+#[test]
+fn a_replaced_file_raises_the_verdict() {
+    let tree = install();
+    let refs = identical_pair();
+    let library = tree.path().join("lib/ollama/libggml.so.0.13.1");
+    std::fs::write(library, b"another library").unwrap();
+    let mut s = inspect_with_install(&tree);
+    assert_eq!(s.outcome.verdict, Verdict::Pass);
+    let r = analyze(
+        &collect(tree.path(), InstallBudgets::default()).unwrap(),
+        &refs,
+    )
+    .unwrap();
+    s.findings.extend(r.findings);
+    install_as_a_run_with(&mut s, &tree, &refs);
+    assert_eq!(s.outcome.verdict, Verdict::Warn);
+    assert_eq!(s.outcome.confirmed_warnings, 1);
+    assert_eq!(s.validate(), Ok(()));
+}

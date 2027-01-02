@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 use sigil_engine::analyze::release::{analyze, ReleaseResult};
 use sigil_engine::collect::install::{collect, InstallBudgets};
 use sigil_engine::reference::{parse_set, RefSet};
-use sigil_model::{CoverageState, EntryKind, MemberKind, MemberResult};
+use sigil_model::{CoverageState, EntryKind, EvidenceRef, MemberKind, MemberResult, Severity};
 use tempfile::TempDir;
 
 fn elf(e_type: u16) -> Vec<u8> {
@@ -264,4 +264,127 @@ fn a_budget_stopped_walk_records_no_absent_member() {
         r.coverage.state,
         CoverageState::BudgetExceeded { .. }
     ));
+}
+
+/// The summaries of the findings, each of the one rule.
+fn replaced(r: &ReleaseResult) -> Vec<&str> {
+    for f in &r.findings {
+        assert_eq!(f.rule.as_str(), "artifacts.file_replaced");
+        assert_eq!(f.default_severity, Severity::Warn);
+    }
+    r.findings.iter().map(|f| f.summary.as_str()).collect()
+}
+
+const LIBGGML: &str = "lib/ollama/libggml.so.0.13.1";
+
+#[test]
+fn a_replaced_library_of_an_identified_release_is_a_finding_with_both_hashes() {
+    let d = install();
+    std::fs::write(d.path().join(LIBGGML), b"other").unwrap();
+    let refs = set(&[
+        ("a.json", manifest("vA", |_| {})),
+        ("b.json", manifest("vB", |e| e[0]["sha256"] = zero())),
+    ]);
+    let r = run(&d, &refs);
+    assert_eq!(
+        replaced(&r),
+        [format!(
+            "{LIBGGML} is not the file of Ollama vA: expected SHA-256 {}, observed SHA-256 {}",
+            hex(&elf(3)),
+            hex(b"other")
+        )]
+    );
+    let f = &r.findings[0];
+    assert_eq!(
+        f.id.as_str(),
+        format!("finding:artifacts.file_replaced@inst:install/{LIBGGML}")
+    );
+    // It rests on the replaced file and on the file that identified the release.
+    for path in [LIBGGML, "bin/ollama"] {
+        let id = format!("inst:install/{path}");
+        assert!(
+            f.evidence.iter().any(
+                |e| matches!(e, EvidenceRef::Instance { instance } if instance.as_str() == id)
+            ),
+            "{path}: {:?}",
+            f.evidence
+        );
+    }
+}
+
+#[test]
+fn a_library_replaced_by_a_link_or_a_directory_is_a_finding() {
+    let refs = set(&[("a.json", manifest("vA", |_| {}))]);
+    let d = install();
+    std::fs::remove_file(d.path().join(LIBGGML)).unwrap();
+    symlink("/elsewhere.so", d.path().join(LIBGGML)).unwrap();
+    let expected = format!(
+        "{LIBGGML} is not the file of Ollama vA: expected SHA-256 {}, observed",
+        hex(&elf(3))
+    );
+    assert_eq!(
+        replaced(&run(&d, &refs)),
+        [format!("{expected} a symlink instead of a file")]
+    );
+    std::fs::remove_file(d.path().join(LIBGGML)).unwrap();
+    std::fs::create_dir(d.path().join(LIBGGML)).unwrap();
+    assert_eq!(
+        replaced(&run(&d, &refs)),
+        [format!("{expected} a directory instead of a file")]
+    );
+}
+
+#[test]
+fn a_file_of_another_release_is_a_replaced_one() {
+    // `bin/ollama` of vA with the library of vB: a mixed install.
+    let d = install();
+    let refs = set(&[
+        ("a.json", manifest("vA", |e| e[4]["sha256"] = zero())),
+        ("b.json", manifest("vB", |e| e[0]["sha256"] = zero())),
+    ]);
+    let r = run(&d, &refs);
+    assert_eq!(replaced(&r).len(), 1);
+    assert!(replaced(&r)[0].starts_with(&format!("{LIBGGML} is not the file of Ollama vA:")));
+}
+
+/// Consecutive releases can differ in `bin/ollama` alone, as v0.30.6 and v0.30.7 do. So when only
+/// `bin/ollama` matches no reference, the install may be an unmodified release that is not in the
+/// set, however many of its other files match.
+#[test]
+fn an_unlisted_release_that_shares_its_libraries_with_a_listed_one_gives_no_finding() {
+    let d = install();
+    std::fs::write(d.path().join("bin/ollama"), b"the next release").unwrap();
+    let refs = set(&[("a.json", manifest("vA", |_| {}))]);
+    assert_eq!(replaced(&run(&d, &refs)), [""; 0]);
+    // Nor when a library was rebuilt as well.
+    std::fs::write(d.path().join(LIBGGML), b"rebuilt").unwrap();
+    assert_eq!(replaced(&run(&d, &refs)), [""; 0]);
+}
+
+#[test]
+fn an_unmodified_a_missing_and_an_added_file_give_no_finding() {
+    let refs = set(&[("a.json", manifest("vA", |_| {}))]);
+    let d = install();
+    assert_eq!(replaced(&run(&d, &refs)), [""; 0]);
+    std::fs::write(d.path().join("lib/ollama/libextra.so"), b"x").unwrap();
+    std::fs::remove_file(d.path().join(LIBGGML)).unwrap();
+    assert_eq!(replaced(&run(&d, &refs)), [""; 0]);
+}
+
+#[test]
+fn a_file_that_was_not_read_is_not_called_replaced() {
+    let d = install();
+    std::fs::write(d.path().join(LIBGGML), b"a longer replacement").unwrap();
+    // `bin/ollama` (64 bytes) is hashed first; nothing else fits.
+    let budgets = InstallBudgets {
+        bytes: 64,
+        ..Default::default()
+    };
+    let refs = set(&[("a.json", manifest("vA", |_| {}))]);
+    let r = analyze(&collect(d.path(), budgets).unwrap(), &refs).unwrap();
+    assert!(r
+        .rows
+        .iter()
+        .any(|row| row.member == "bin/ollama" && row.result.matches()));
+    assert_eq!(replaced(&r), [""; 0]);
 }

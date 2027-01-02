@@ -78,7 +78,7 @@ pub struct InstallFacts {
     pub scans: Vec<(sigil_model::SliceId, ScanOutcome)>,
 }
 
-const BIN: &str = "bin/ollama";
+pub(crate) const BIN: &str = "bin/ollama";
 const LIB: &str = "lib/ollama";
 
 /// Scans `dir`. An error only for an invalid built-in identifier.
