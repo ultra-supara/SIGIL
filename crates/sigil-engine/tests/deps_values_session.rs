@@ -115,6 +115,7 @@ fn a_supplied_unit_adds_source_values_unknown_predictions_and_partial_root_cover
     let models = d.path().join("models");
     std::fs::create_dir_all(install.join("bin")).unwrap();
     std::fs::create_dir_all(install.join("lib/ollama")).unwrap();
+    std::fs::create_dir_all(install.join("lib/ollama")).unwrap();
     std::fs::create_dir_all(&models).unwrap();
     std::fs::write(install.join("bin/ollama"), elf(2, false)).unwrap();
     let unit = d.path().join("ollama.service");
@@ -190,6 +191,7 @@ fn directory_install_has_out_of_scope_unit_values_and_static_store_has_no_value_
     let d = TempDir::new().unwrap();
     let install = d.path().join("inst");
     std::fs::create_dir_all(install.join("bin")).unwrap();
+    std::fs::create_dir_all(install.join("lib/ollama")).unwrap();
     std::fs::create_dir_all(install.join("lib/ollama")).unwrap();
     std::fs::write(install.join("bin/ollama"), elf(2, false)).unwrap();
     let models = d.path().join("models");
@@ -272,7 +274,7 @@ fn binary_inputs_get_contextual_candidates_and_individual_dependency_coverage() 
         .validate()
         .unwrap_err()
         .iter()
-        .any(|e| e.to_string().contains("omit unmodeled resolution stages")));
+        .any(|e| e.to_string().contains("omit a missing name")));
     let mut stripped = s.clone();
     for relation in &mut stripped.relations {
         if let Relation::Candidate { context, .. } = relation {
@@ -724,4 +726,101 @@ fn binary_custom_process_scope_keeps_only_the_preexisting_process_coverage_error
         panic!("{err:?}");
     };
     assert_eq!(errors, ["coverage[processes.observed on audit]: processes.observed is required but has no entry for the audit"]);
+}
+
+/// An installation of `bin/ollama`, which needs only `libc.so.6`.
+fn host_only_install(d: &TempDir) -> Session {
+    let (install, models) = (d.path().join("install"), d.path().join("models"));
+    std::fs::create_dir_all(install.join("bin")).unwrap();
+    std::fs::create_dir_all(install.join("lib/ollama")).unwrap();
+    std::fs::create_dir(&models).unwrap();
+    std::fs::write(
+        install.join("bin/ollama"),
+        include_bytes!("fixtures/elf/libdata.so"),
+    )
+    .unwrap();
+    store(&request(&models, Some(InstallSource::Dir(install))))
+}
+
+#[test]
+fn an_installation_that_needs_only_host_libraries_closes_and_lists_the_limits() {
+    let d = TempDir::new().unwrap();
+    let s = host_only_install(&d);
+    let root = Ref::Root(RootId::new(INSTALL_ROOT).unwrap());
+    assert_eq!(
+        entry(&s, ARTIFACTS_DEPENDENCIES, &root).state,
+        CoverageState::Complete
+    );
+    let CoverageState::Partial { missing } =
+        &entry(&s, ARTIFACTS_DEPENDENCY_RESOLUTION, &root).state
+    else {
+        panic!("the limits are not listed")
+    };
+    for limit in [
+        "dependency libc.so.6: expected from the host, not examined (files: 1)",
+        "dependency resolution: ld.so.cache not read (files: 1)",
+    ] {
+        assert!(missing.iter().any(|m| m == limit), "{missing:?}");
+    }
+    assert_eq!(s.validate(), Ok(()));
+}
+
+#[test]
+fn a_saved_session_cannot_close_dependencies_by_hiding_a_limit_or_a_missing_name() {
+    let d = TempDir::new().unwrap();
+    let s = host_only_install(&d);
+    let refused = |s: &Session, why: &str| {
+        let errors = s.validate().unwrap_err();
+        assert!(
+            errors.iter().any(|e| e.to_string().contains(why)),
+            "{errors:?}"
+        );
+    };
+    let mut hidden = s.clone();
+    hidden
+        .coverage
+        .retain(|c| c.check.as_str() != ARTIFACTS_DEPENDENCY_RESOLUTION);
+    refused(
+        &hidden,
+        "need the limits in artifacts.dependency_resolution",
+    );
+    let mut claimed = s.clone();
+    for c in &mut claimed.coverage {
+        if c.check.as_str() == ARTIFACTS_DEPENDENCY_RESOLUTION {
+            c.state = CoverageState::Complete;
+        }
+    }
+    refused(
+        &claimed,
+        "need the limits in artifacts.dependency_resolution",
+    );
+    let mut renamed = s;
+    for b in &mut renamed.binaries {
+        if let ContainerFacts::Elf(elf) = &mut b.container {
+            elf.needed = vec!["libgone.so.1".into()];
+        }
+    }
+    refused(&renamed, "omit a missing name");
+}
+
+#[test]
+fn a_policy_can_require_dependency_resolution() {
+    let models = TempDir::new().unwrap();
+    let policy = Policy::load("schema = \"sigil-policy/1\"\nname = \"strict\"\n[scope]\naudit = [\"dependency_resolution\"]\n").unwrap();
+    let s = store_session(
+        &request(models.path(), None),
+        &ActiveInput::default(),
+        &policy,
+        common::tool(),
+        common::observation(),
+        common::policy_time(),
+    )
+    .unwrap();
+    assert_skipped_audit(
+        &s,
+        ARTIFACTS_DEPENDENCY_RESOLUTION,
+        SkipReason::Flag {
+            flag: "--install-dir".into(),
+        },
+    );
 }

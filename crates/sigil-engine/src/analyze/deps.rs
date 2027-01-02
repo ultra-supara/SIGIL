@@ -12,6 +12,8 @@ use paths::{checked_join, expand, parent, Paths};
 pub const CONTEXTS: &str = "dependency_contexts";
 pub const CANDIDATES: &str = "dependency_candidates";
 pub const SEARCH_PATHS: &str = "dependency_search_paths";
+use sigil_model::dependency_accounting::{Accounts, NameSource};
+use sigil_model::dependency_path::PathGap;
 use sigil_model::dependency_search::DEFAULT_DIRS;
 use sigil_model::DependencySearch;
 const CWD_GAP: &str = "dependency cwd: no known same-process cwd in observer mount namespace";
@@ -47,7 +49,11 @@ pub enum DependencyState {
 pub struct RequesterDeps {
     pub requester: InstanceId,
     pub state: DependencyState,
+    /// What this run could not establish. Any of them keeps the dependency check open.
     pub gaps: Vec<String>,
+    /// What the model never establishes, whatever the files look like. Reported by the
+    /// dependency-resolution check.
+    pub limits: Vec<String>,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DepsAnalysis {
@@ -348,6 +354,7 @@ pub fn analyze(
             requester: file.id.clone(),
             state,
             gaps,
+            limits: vec![],
         });
         objects.push(object);
     }
@@ -431,14 +438,17 @@ pub fn analyze(
         };
         a.context(context);
     }
+    a.account(instances, artifacts, binaries);
     // The budgets are session-wide. Any stopped branch makes every modeled row partial,
     // including a requester whose work was still queued when a different branch hit a limit.
     for row in &mut a.rows {
         if row.state == DependencyState::Modeled {
             row.gaps.extend(a.exhausted.iter().cloned());
         }
-        row.gaps.sort();
-        row.gaps.dedup();
+        for messages in [&mut row.gaps, &mut row.limits] {
+            messages.sort();
+            messages.dedup();
+        }
     }
     DepsAnalysis {
         relations: a.relations.into_values().collect(),
@@ -451,6 +461,52 @@ impl Analyzer<'_, '_> {
     }
     fn gap(&mut self, i: usize, gap: impl Into<String>) {
         self.rows[i].gaps.push(gap.into());
+    }
+    fn limit(&mut self, i: usize, limit: impl Into<String>) {
+        self.rows[i].limits.push(limit.into());
+    }
+    /// Without a process there is no cwd or environment to read, in any run.
+    fn process_gap(&mut self, context: &Context, i: usize, gap: &'static str) {
+        if context.process.is_some() {
+            self.gap(i, gap);
+        } else {
+            self.limit(i, gap);
+        }
+    }
+    fn account(
+        &mut self,
+        instances: &[FileInstance],
+        artifacts: &[Artifact],
+        binaries: &[BinaryFacts],
+    ) {
+        // A stopped search did not look for every name. The exhausted budget is the gap.
+        if self.halted() {
+            return;
+        }
+        let artifacts = artifacts.iter().map(|a| (a.id.as_str(), a)).collect();
+        let binaries = binaries.iter().map(|b| (b.slice.as_str(), b)).collect();
+        let accounts = Accounts::new(instances, &artifacts, &binaries, self.relations.values());
+        let mut limits = vec![];
+        let mut gaps = vec![];
+        for (i, object) in self.objects.iter().enumerate() {
+            let Some(object) = object else { continue };
+            for needed in &object.elf.needed {
+                let name = needed.terminal_line();
+                match accounts.source(&self.files[i].id, object.slice.arch, object.abi, needed) {
+                    NameSource::Candidate => (),
+                    NameSource::ScannedSoname => limits.push((i, format!("dependency {name}: a scanned file has this SONAME, but no modeled search rule reaches it"))),
+                    NameSource::Host => limits.push((i, format!("dependency {name}: expected from the host, not examined"))),
+                    NameSource::Missing => gaps.push((i, format!("dependency {name}: no scanned file provides it"))),
+                }
+            }
+        }
+        drop(accounts);
+        for (i, limit) in limits {
+            self.limit(i, limit);
+        }
+        for (i, gap) in gaps {
+            self.gap(i, gap);
+        }
     }
     fn same_namespace(&self, p: usize) -> bool {
         matches!((&self.processes[p].mnt_ns, self.options.observer_mnt_ns),
@@ -523,7 +579,7 @@ impl Analyzer<'_, '_> {
             if self.halted() {
                 break;
             }
-            self.gap(
+            self.limit(
                 requester,
                 "dependency resolution: secure execution not modeled; candidates conditional",
             );
@@ -551,12 +607,12 @@ impl Analyzer<'_, '_> {
                 );
                 continue;
             }
-            self.gap(requester, "dependency resolution: ld.so.cache not read");
-            self.gap(
+            self.limit(requester, "dependency resolution: ld.so.cache not read");
+            self.limit(
                 requester,
                 "dependency resolution: hardware-capability directories not modeled",
             );
-            self.gap(requester, "dependency resolution: common default directories are possibilities, not complete loader configuration");
+            self.limit(requester, "dependency resolution: common default directories are possibilities, not complete loader configuration");
             // A direct requester's RUNPATH suppresses the RPATH walk. Otherwise only known
             // chain owners with no RUNPATH contribute RPATH; each expands its own ORIGIN.
             if object.elf.runpath.is_empty() {
@@ -639,7 +695,7 @@ impl Analyzer<'_, '_> {
     }
     fn environment(&mut self, context: &Context, requester: usize, needed: &UntrustedText) {
         let Some(p) = context.process else {
-            self.gap(
+            self.limit(
                 requester,
                 "dependency LD_LIBRARY_PATH: no same-process initial environment",
             );
@@ -780,7 +836,11 @@ impl Analyzer<'_, '_> {
         let (absolute, mut used) = match self.absolute(context, &expanded, used.to_vec()) {
             Ok(value) => value,
             Err(gap) => {
-                self.gap(requester, gap);
+                if gap == CWD_GAP {
+                    self.process_gap(context, requester, gap);
+                } else {
+                    self.gap(requester, gap);
+                }
                 return;
             }
         };
@@ -804,7 +864,21 @@ impl Analyzer<'_, '_> {
         }) {
             Ok(candidates) => candidates,
             Err(gap) => {
-                self.gap(requester, gap.message());
+                // These directories are the host's, or come from the file's own RPATH or
+                // RUNPATH. `account` decides whether the name is still missing. An observed
+                // LD_LIBRARY_PATH is searched before them, so it stays a gap of this run.
+                let host_directory = match via {
+                    SearchRule::DefaultDir => {
+                        matches!(gap, PathGap::OutsideRoots | PathGap::UnknownAncestor)
+                    }
+                    SearchRule::Rpath | SearchRule::Runpath => gap == PathGap::OutsideRoots,
+                    SearchRule::LdLibraryPath | SearchRule::DirectPath => false,
+                };
+                if host_directory {
+                    self.limit(requester, gap.message());
+                } else {
+                    self.gap(requester, gap.message());
+                }
                 return;
             }
         };

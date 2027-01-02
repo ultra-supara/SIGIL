@@ -183,6 +183,7 @@ so requesting it gives an honest `INCOMPLETE`.
 | `runtime_processes` | `processes.observed`, `values.observed` | PR-4d-2, PR-4d-3 (observe mode; [runtime artifacts](runtime-artifacts.md#linked-to-the-running-processes-observe-mode-pr-4d-2)) |
 | `runtime_api` | `runtime_api.version` | PR-3b-2 (`--active api-probe`) |
 | `runtime_artifacts` | `artifacts.discovery`, `artifacts.release`, `artifacts.container`, `artifacts.identity`, `artifacts.dependencies`, `values.configured` | PR-4a, PR-4b-1, PR-4c-2a, PR-4d-3 (`--install-dir` or `--service-unit`) |
+| `dependency_resolution` | `artifacts.dependency_resolution` ([never closes for a file with dependencies](dependencies-and-values.md#coverage-and-limits); in no default policy) | Installation inspection (`--install-dir` or `--service-unit`) |
 | `backend_loader` | `artifacts.discovery`, `loader.identify`, `loader.search_paths` | PR-4 to PR-7 |
 | `binary` | `binary.container`, `binary.identity`, `binary.dependencies` | PR-4b-2a, PR-4b-2b, PR-4c-2a, and PR-4d-3 (`sigil binary inspect`; [binary-inspect.md](binary-inspect.md)) |
 | `binary_code` | `binary.code` | PR-5a (a binary inspection with code analysis) |

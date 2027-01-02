@@ -126,6 +126,12 @@ pub const SCOPES: &[ScopeInfo] = &[
             "values.configured",
         ],
     },
+    // No default policy audits it: SIGIL doesn't model every loader stage, so it stays open for
+    // a dynamically linked installation.
+    ScopeInfo {
+        id: "dependency_resolution",
+        checks: &["artifacts.dependency_resolution"],
+    },
     ScopeInfo {
         id: "backend_loader",
         checks: &[
