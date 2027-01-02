@@ -667,6 +667,24 @@ The full session validates. `crates/sigil-model/tests/docs.rs` checks this excer
 | Policy and outcome | `PolicyDecision`, `OpenQuestionDecision`, `Outcome`, `Verdict`, `Completeness` | The policy's treatment, and the two independent results |
 | Text and IDs | `UntrustedText`, `ArtifactId`, `InstanceId`, `CheckId`, `RuleId`, `ProfileRef`, … | Escape-only display of input text. One newtype per identity domain |
 
+## Which build wrote a session
+
+`tool.git_rev` names the source of the SIGIL that wrote the session. `crates/sigil-cli/build.rs` asks git for it when SIGIL is built, so nothing is spawned at run time. `sigil --version` and the Markdown reports show it after the version.
+
+| Build | `tool.git_rev` |
+|---|---|
+| A checkout without changes | the full commit ID |
+| A checkout with changed, staged, or untracked files | the commit ID with `-dirty` |
+| A source archive, a repository without a commit, or a machine without git | `null` |
+| An archive unpacked inside another repository | `null`, because that repository's commit is not SIGIL's |
+| A checkout git refuses to read, such as one another user owns (`safe.directory`) | `null` |
+
+- Files that git ignores do not count as changes.
+- `-dirty` does not say what changed. Two builds with the same `-dirty` value may differ.
+- The value depends only on the commit and the state of the tree. It holds no time, path, or host name. A checkout and an archive of one commit give different binaries, because one holds the commit ID.
+- The browser viewer's wasm does not depend on `sigil-cli`, so its bytes do not change with the commit.
+- The build script runs at every `cargo build`. A change in any crate, or a new commit, always updates the value.
+
 ## Determinism
 
 - Serializing a session value is deterministic: there are no hash maps and no floats.

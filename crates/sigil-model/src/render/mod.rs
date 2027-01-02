@@ -14,7 +14,7 @@ use crate::finding::{Action, Completeness, FindingKind, OqTreatment, Severity, V
 use crate::hint::Signal;
 use crate::identity::IdentityStatus;
 use crate::probe::{target, ActiveFeature, ProbePhase, ProbeResult};
-use crate::session::Mode;
+use crate::session::{Mode, ToolInfo};
 use crate::text::UntrustedText;
 
 /// A value to show, made of SIGIL's own text and input-derived text. Each output escapes every
@@ -77,6 +77,14 @@ impl Shown {
                 Piece::Input(text) => text.terminal_line(),
             })
             .collect()
+    }
+}
+
+/// The version of a SIGIL build, with its source revision when it is known.
+pub fn tool_version(tool: &ToolInfo) -> String {
+    match &tool.git_rev {
+        Some(rev) => format!("{} ({rev})", tool.version),
+        None => tool.version.clone(),
     }
 }
 

@@ -94,7 +94,8 @@ pub enum SchemaVersion {
 pub struct ToolInfo {
     pub name: String,
     pub version: String,
-    /// `None` when not built from a git checkout.
+    /// The full commit ID of the source, with `-dirty` when the working tree had changes. `None`
+    /// when the build could not tell, as from a source archive.
     pub git_rev: Option<String>,
 }
 

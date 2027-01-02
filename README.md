@@ -33,6 +33,8 @@ cargo run --locked -q -p sigil-cli -- --help
 
 For an installed `sigil` command, use `cargo install --locked --path crates/sigil-cli`.
 
+`sigil --version` and every report name the commit SIGIL was built from. See [which build wrote a session](docs/session-model.md#which-build-wrote-a-session).
+
 ### Try the bundled binary example
 
 This example needs no Ollama installation. It inspects a committed test fixture without executing it, then renders the saved session as Markdown:

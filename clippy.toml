@@ -7,6 +7,7 @@
 #
 # Test code that must spawn processes or open sockets (compiling fixtures, running the CLI, the
 # safety harness and its negative controls) allows these lints at file level, with a reason.
+# The build script of `sigil-cli` allows C-1 to run git, which is before the program exists.
 # Product code needs an ADR before adding an `allow`. The one exception (C-4) is the active API
 # probe: `exchange` in `sigil-probe`, run only with `--active api-probe` (ADR-002 active mode).
 
