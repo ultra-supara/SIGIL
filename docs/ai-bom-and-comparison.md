@@ -43,7 +43,7 @@ A session written before PR #76 has no `request.active` or `probes`. It hashes i
 | `session` | `schema` (`sigil-session/1`), `sha256`, `mode`, `started_at`, the applied `policy` (id, version, SHA-256) |
 | `outcome` | `verdict` (PASS / WARN / FAIL) and `completeness` (COMPLETE / INCOMPLETE with the open checks), side by side, plus the confirmed counts |
 | `runtime` | `processes` (PID, start, roles, name, executable), `listeners` (address, port, socket, owner), `api` (each API probe and how it ended), `releases` (product, candidates, the kind of basis) |
-| `models` | id, name, provenance (registry / namespace / model / tag), layers (role, media type, digest, and where the blob was found with the content read there, or that it is absent, unresolved, or not looked up), license (SPDX id, excerpt) |
+| `models` | id, name, provenance (registry / namespace / model / tag), layers (role, media type, digest, and where the blob was found with the content read there, or that it is absent, unresolved, or not looked up), license (SPDX id, excerpt), and `more_licenses` for a model with several license layers (#179): one entry per other license layer in manifest order, `null` when its text was not read. Written only when not empty, so other models keep their bytes |
 | `artifacts` | each file content: SHA-256 id, size, format, the paths it was found at, and per architecture slice the components identified in it (with `IdentityStatus` and versions) |
 | `findings` | id, rule, kind, subject, summary, default severity, the policy decision, limits |
 | `policy_violations` | policy rule, subject, decision |
@@ -147,6 +147,12 @@ Markdown, are in [`schemas/examples/diff-v1/`](../schemas/examples/diff-v1/).
     `PolicyChanged` reports the two. A
     session that records no policy did not apply the same policy as any other, even one that
     records none either.
+- **Licenses.** With one license layer on each side, `LicenseChanged` compares the SPDX
+  identifiers. When a side has several (`Several`), it compares each layer's identifier and
+  content, so a change in a second text that was not identified is reported. A session written
+  before `more_licenses` recorded the first license only, with `model_store.license` closed. Against
+  such a session the first licenses are compared. The others are not comparable when the manifests
+  name different digests for them, and `open_in` is the side that did not record them.
 - **Model findings.** A finding of the model store is judged by the check of its rule (integrity,
   license or inventory). The findings of a model that is gone are judged by the inventory check of
   its manifest.

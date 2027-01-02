@@ -14,13 +14,14 @@
 //! | `model.license_missing` | no license layer | license checked |
 //! | — | the license layer's digest is malformed or its blob is missing | license `Partial` |
 //! | — | the license layer's blob exists but was not read, or could not be resolved | license `Error` |
+//! | — | one of several license layers is open in one of these ways; each gap names its layer | license `Partial` |
 //! | `model.provenance_unknown` | a manifest path too shallow to name a model | — |
 //! | `model.manifest_unparseable` | a manifest that is not valid JSON or lacks a digest | (inventory `Error`, by the collector) |
 //! | `model.not_found` | a filter matched no manifest (after a complete listing) | — |
 //!
 //! A file that SafeFs saw change or vanish while it was read (`Stability`) supports no claim:
 //! - a blob: integrity `Partial`, and no mismatch finding;
-//! - the license blob: license `Partial`;
+//! - a license blob: license `Partial`;
 //! - the manifest: no finding about the model, and its inventory, integrity, and license are
 //!   all `Partial`;
 //! - an unparseable manifest: no `model.manifest_unparseable`; its inventory `Error` remains.
@@ -29,7 +30,7 @@
 
 use sigil_model::{
     digest_hex, BlobLookup, CheckId, Coverage, CoverageState, EvidenceRef, FileInstance, Finding,
-    InstanceContent, InstanceId, Model, Ref, RootId, Stability, UntrustedText, LICENSE_MEDIA_TYPE,
+    InstanceContent, InstanceId, Model, ModelLayer, Ref, RootId, Stability, UntrustedText,
 };
 
 use super::observed_finding;
@@ -37,7 +38,7 @@ use crate::collect::ollama_store::{StoreFacts, INVENTORY};
 
 /// Whether every blob of a model was read and compared with its digest.
 pub const INTEGRITY: &str = "model_store.integrity";
-/// Whether a model's license was established (read, or known to be absent).
+/// Whether a model's licenses were established (every license layer read, or known to have none).
 pub const LICENSE: &str = "model_store.license";
 
 /// The findings and the per-model coverage of `facts`, in model order.
@@ -196,57 +197,60 @@ impl Out {
         };
         self.cover(INTEGRITY, subject.clone(), integrity);
 
-        let license = match model.license_layer() {
-            None => {
-                let declared = model.layers.iter().any(|l| {
-                    l.media_type.as_ref().and_then(UntrustedText::as_str)
-                        == Some(LICENSE_MEDIA_TYPE)
-                });
-                if declared {
-                    // Only license layers with malformed digests.
-                    CoverageState::Partial {
-                        missing: vec!["license layer digest".to_string()],
-                    }
-                } else {
-                    self.about(
-                        model,
-                        "model.license_missing",
-                        "",
-                        "license_layer_absent",
-                        vec![manifest.clone()],
-                    );
-                    CoverageState::Complete
+        // Why a license layer's text is not established, and whether that is an error.
+        let gap = |layer: &ModelLayer| match &layer.blob {
+            BlobLookup::NotLookedUp => Some((false, "license layer digest".to_string())),
+            BlobLookup::Absent => Some((false, "license blob".to_string())),
+            BlobLookup::Found { instance } => match placed(instance).map(|b| &b.content) {
+                Some(InstanceContent::Read { .. }) => {
+                    placed(instance).and_then(not_stable).map(|how| {
+                        let why = format!("license blob not stable during the read ({how})");
+                        (false, why)
+                    })
                 }
+                Some(InstanceContent::NotRead { why }) => {
+                    Some((true, format!("license blob not read ({why:?})")))
+                }
+                None => Some((true, "license blob not recorded".to_string())),
+            },
+            BlobLookup::Unresolved { why } => Some((
+                true,
+                format!(
+                    "license blob not resolved ({})",
+                    String::from_utf8_lossy(why.as_bytes())
+                ),
+            )),
+        };
+        let layers: Vec<(usize, &ModelLayer)> = model.license_layers().collect();
+        let license = match layers.as_slice() {
+            [] => {
+                self.about(
+                    model,
+                    "model.license_missing",
+                    "",
+                    "license_layer_absent",
+                    vec![manifest.clone()],
+                );
+                CoverageState::Complete
             }
-            Some(layer) => match &layer.blob {
-                BlobLookup::Found { instance } => match placed(instance).map(|b| &b.content) {
-                    Some(InstanceContent::Read { .. }) => {
-                        match placed(instance).and_then(not_stable) {
-                            None => CoverageState::Complete,
-                            Some(how) => CoverageState::Partial {
-                                missing: vec![format!(
-                                    "license blob not stable during the read ({how})"
-                                )],
-                            },
-                        }
-                    }
-                    Some(InstanceContent::NotRead { why }) => CoverageState::Error {
-                        message: UntrustedText::new(format!("license blob not read ({why:?})")),
-                    },
-                    None => CoverageState::Error {
-                        message: UntrustedText::new("license blob not recorded"),
-                    },
-                },
-                BlobLookup::Absent | BlobLookup::NotLookedUp => CoverageState::Partial {
-                    missing: vec!["license blob".to_string()],
-                },
-                BlobLookup::Unresolved { why } => CoverageState::Error {
-                    message: UntrustedText::new(format!(
-                        "license blob not resolved ({})",
-                        String::from_utf8_lossy(why.as_bytes())
-                    )),
+            [(_, only)] => match gap(only) {
+                None => CoverageState::Complete,
+                Some((false, why)) => CoverageState::Partial { missing: vec![why] },
+                Some((true, why)) => CoverageState::Error {
+                    message: UntrustedText::new(why),
                 },
             },
+            several => {
+                let missing: Vec<String> = several
+                    .iter()
+                    .filter_map(|(i, l)| gap(l).map(|(_, why)| format!("layer {i}: {why}")))
+                    .collect();
+                if missing.is_empty() {
+                    CoverageState::Complete
+                } else {
+                    CoverageState::Partial { missing }
+                }
+            }
         };
         self.cover(LICENSE, subject, license);
     }

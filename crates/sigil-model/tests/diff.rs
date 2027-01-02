@@ -414,6 +414,76 @@ fn a_removed_license_layer_is_a_license_change() {
     }));
 }
 
+fn several(second: u8) -> LicenseState {
+    LicenseState::Several {
+        licenses: vec![
+            license_entry(0x13, Some("MIT")),
+            license_entry(second, None),
+        ],
+    }
+}
+
+#[test]
+fn a_change_in_the_second_license_layer_is_a_license_change() {
+    let one = compare_store();
+    let (mut a, mut b) = (compare_store(), compare_store());
+    add_license(&mut a, 0x24);
+    add_license(&mut b, 0x25);
+    assert_valid(&a);
+    assert!(!has(&diff_of(&a, &a), "LicenseChanged"));
+    // Neither second text was identified: their contents tell them apart.
+    let diff = diff_of(&a, &b);
+    assert!(diff.changes.contains(&Change::LicenseChanged {
+        model: id(MODEL_M),
+        baseline: several(0x24),
+        current: several(0x25),
+    }));
+    let md = markdown(&diff);
+    for second in [0x24, 0x25] {
+        let shown = format!(
+            "MIT (sha256:{}); not identified (sha256:{})",
+            hex(0x13),
+            hex(second)
+        );
+        assert!(md.contains(&esc_md(&shown)), "{md}");
+    }
+    // A second layer appears.
+    assert!(diff_of(&one, &a).changes.contains(&Change::LicenseChanged {
+        model: id(MODEL_M),
+        baseline: LicenseState::Spdx {
+            id: "MIT".to_string()
+        },
+        current: several(0x24),
+    }));
+}
+
+#[test]
+fn a_session_that_recorded_only_the_first_license_is_compared_on_it() {
+    let (mut old, mut same, mut other) = (compare_store(), compare_store(), compare_store());
+    add_license(&mut old, 0x24);
+    forget_more_licenses(&mut old);
+    assert_valid(&old);
+    add_license(&mut same, 0x24);
+    add_license(&mut other, 0x25);
+    let unjudged = NotComparable {
+        item: Item::License { model: id(MODEL_M) },
+        cause: Cause::Coverage,
+        checks: ids(&[LICENSE]),
+        open_in: Side::Baseline,
+    };
+    // The same model audited by an old and a new SIGIL.
+    let diff = diff_of(&old, &same);
+    assert!(diff.changes.is_empty(), "{:?}", diff.changes);
+    assert!(diff.not_comparable.is_empty(), "{:?}", diff.not_comparable);
+    // Another second layer, whose text the old session did not record.
+    let diff = diff_of(&old, &other);
+    assert!(!has(&diff, "LicenseChanged"), "{:?}", kinds(&diff));
+    assert!(diff.not_comparable.contains(&unjudged));
+    // The first license is on both sides.
+    relicense(&mut same, MODEL_M, "Apache-2.0");
+    assert!(has(&diff_of(&old, &same), "LicenseChanged"));
+}
+
 #[test]
 fn a_partial_model_does_not_hide_a_change_of_another() {
     let mut after = store_with_n();

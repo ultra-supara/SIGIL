@@ -37,6 +37,7 @@ fn registered() -> Vec<(&'static str, schema_check::Probe)> {
         Diff => "Diff", DiffSchema => "DiffSchema", DiffSide => "DiffSide", Change => "Change",
         Placement => "Placement", MachOCpu => "MachOCpu", SubjectKey => "SubjectKey", Item => "Item",
         NotComparable => "NotComparable", Cause => "Cause", Side => "Side", LicenseState => "LicenseState",
+        LicenseEntry => "LicenseEntry",
         ReleaseState => "ReleaseState", ComponentState => "ComponentState",
         CheckState => "CheckState", BindClass => "BindClass",
         ReleaseBasisKind => "ReleaseBasisKind", Evaluation => "Evaluation",

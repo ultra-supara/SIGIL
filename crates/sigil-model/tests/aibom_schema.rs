@@ -80,7 +80,8 @@ fn every_example_validates_against_the_schema() {
 
 /// Fields added later (#51): optional on read, where a missing list is empty, and written only
 /// when not empty, so an AI-BOM without open questions keeps its bytes.
-const OPTIONAL_ON_READ: &[(&str, &str)] = &[("AiBom", "open_questions")];
+const OPTIONAL_ON_READ: &[(&str, &str)] =
+    &[("AiBom", "open_questions"), ("BomModel", "more_licenses")];
 
 #[test]
 fn rust_field_and_variant_names_equal_the_schema() {

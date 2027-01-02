@@ -120,6 +120,11 @@ pub struct BomModel {
     pub provenance: ModelProvenance,
     pub layers: Vec<BomLayer>,
     pub license: Option<BomLicense>,
+    /// The other license layers, as in the session's `Model::more_licenses` (#179): one entry per
+    /// layer in manifest order, `None` when its text was not read. Optional on read and written
+    /// only when not empty, so a model with at most one license layer keeps its bytes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_licenses: Vec<Option<BomLicense>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

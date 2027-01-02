@@ -255,6 +255,20 @@
               "type": "null"
             }
           ]
+        },
+        "more_licenses": {
+          "description": "The other license layers, one entry per layer in manifest order, null when a layer's text was not read. Written only when not empty.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BomLicense"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         }
       }
     },

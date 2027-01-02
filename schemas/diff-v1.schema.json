@@ -1672,8 +1672,57 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Several"
+          ],
+          "properties": {
+            "Several": {
+              "description": "Several license layers, all read, in manifest order.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "licenses"
+              ],
+              "properties": {
+                "licenses": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/LicenseEntry"
+                  }
+                }
+              }
+            }
+          }
         }
       ]
+    },
+    "LicenseEntry": {
+      "description": "One of several license texts. The content tells apart two texts that were not identified.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact",
+        "spdx"
+      ],
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactId"
+        },
+        "spdx": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     },
     "ReleaseState": {
       "type": "object",

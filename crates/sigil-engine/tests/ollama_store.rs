@@ -348,6 +348,43 @@ fn the_license_text_is_read_from_the_license_layer() {
 }
 
 #[test]
+fn every_license_layer_is_recorded_in_manifest_order() {
+    let dir = TempDir::new().unwrap();
+    let d = dir.path();
+    let weights = blob(d, b"w");
+    let (mit, policy) = (blob(d, b"MIT"), blob(d, b"Use policy"));
+    let absent = format!("sha256:{}", hex(b"absent"));
+    let text = |digest: &str, spdx: Option<&str>, excerpt: &str| LicenseText {
+        artifact: ArtifactId::new(digest).unwrap(),
+        spdx: spdx.map(str::to_string),
+        excerpt: UntrustedText::new(excerpt),
+    };
+    let recorded = |licenses: &[&str]| {
+        let mut layers = vec![(LICENSE_MEDIA_TYPE, licenses[0]), (MODEL_MEDIA, &weights)];
+        layers.extend(licenses[1..].iter().map(|l| (LICENSE_MEDIA_TYPE, *l)));
+        manifest(d, LIB, None, &layers);
+        let m = run(d, None).models.remove(0);
+        (m.license, m.more_licenses)
+    };
+    let (is_mit, is_policy) = (
+        text(&mit, Some("MIT"), "MIT"),
+        text(&policy, None, "Use policy"),
+    );
+    assert_eq!(
+        recorded(&[&mit, &policy]),
+        (Some(is_mit.clone()), vec![Some(is_policy.clone())])
+    );
+    // A layer without a text keeps its place.
+    assert_eq!(
+        recorded(&[&mit, &absent, &policy]),
+        (Some(is_mit.clone()), vec![None, Some(is_policy)])
+    );
+    // `license` is still the first well-formed layer's.
+    assert_eq!(recorded(&["sha256:FOO", &mit]), (Some(is_mit), vec![None]));
+    assert_eq!(recorded(&["sha256:FOO"]), (None, vec![]));
+}
+
+#[test]
 fn malformed_and_missing_digests_have_no_blob() {
     let dir = TempDir::new().unwrap();
     let d = dir.path();

@@ -21,7 +21,7 @@ use super::code::{
     capability_cell_for_feature, coverage_line, no_capability_imports_kept, IMPORTS_CUT_SHORT,
     IMPORTS_CUT_SHORT_NOTE, NO_CAPABILITY_IMPORTS,
 };
-use super::md::{self, esc, joined, section, table};
+use super::md::{self, esc, joined, licenses, section, table};
 use super::{
     action, active_feature, coverage_state, kind, mode, not_observable, open_claim, subject,
     treatment, unavailability, unknown_reason,
@@ -852,13 +852,14 @@ fn model_row(m: &Model) -> Vec<String> {
         .iter()
         .filter(|l| matches!(l.blob, BlobLookup::Found { .. }))
         .count();
-    let license = match &m.license {
-        Some(l) => match &l.spdx {
-            Some(spdx) => esc(spdx),
-            None => esc("present, not identified"),
-        },
-        None => esc("none read"),
-    };
+    let license = licenses(
+        m.license.as_ref().map(|l| l.spdx.as_deref()),
+        m.more_licenses
+            .iter()
+            .map(|l| l.as_ref().map(|l| l.spdx.as_deref())),
+        m.license_layers().count(),
+        "none read",
+    );
     vec![
         esc(m.id.as_str()),
         m.name.markdown_inline(),
